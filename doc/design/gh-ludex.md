@@ -24,24 +24,24 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | cli | Provide three subcommands for token history, file activity and command execution. | cli.commands | agreed |
 | cli | Use JSON as the default output for token history. | cli.json | agreed |
 | cli | Expose token history as gh ludex tokens with table or chart as explicit alternate formats. | cli.tokens | proposed |
-| cli | The token JSON envelope contains schemaVersion and flat sessions, threads, groups and operations arrays. Sessions reference a root thread. Thread rows hold totals and reference their session. Group rows reference a thread and ordered operation rows reference a group. IDs are unique within each array that defines them. Keep token counts as integers or null for unavailable values. Write diagnostics to stderr. | cli.schema | proposed |
+| cli | The token JSON envelope contains schemaVersion and a single rows array. Each row includes session ID, executing thread ID, agent, turn, timestamp, a high-level type, a concise description and token counts. Within a session, preserve chronological order. Keep token counts as integers or null for unavailable values. Write diagnostics to stderr. | cli.schema | proposed |
 | sessions | Identify the latest Codex CLI session in the current project and up to nine preceding sessions. | sessions.project | agreed |
 | sessions | Use the canonical nearest Git checkout root at invocation and at the session working directory. Include subdirectories of that checkout and keep linked worktrees, nested repositories and independent clones distinct. | sessions.checkout | proposed |
 | sessions | Use local Codex App Server thread/list for discovery. Its cwd filter is exact. Page through eligible sources newest first and filter matches by checkout before applying the limit. Deduplicate by thread ID. | sessions.discovery | proposed |
 | sessions | Rank sessions by most recent recorded activity using updatedAt so resumed work can move an existing session forward. Keep ties deterministic by ID and examine all candidates tied at the cutoff. | sessions.recency | proposed |
 | sessions | Use the selected thread IDs to read locally persisted Codex JSONL through a version-aware reader. A session with unavailable usage can still appear with unknown counts. | sessions.history | proposed |
 | tokens.history | Show input and output token usage over time so users can study changes as the codebase grows. Historical repository size may be unavailable. | tokens.history | agreed |
-| tokens.attribution | Provide ordered objects with input and output tokens, a concise human-readable description and an operation type based on Codex JSONL. Condense verbose events into high-level operations such as reads, internal tool calls and writes. | tokens.operations | agreed |
+| tokens.attribution | Provide ordered rows with input and output tokens, a concise human-readable description and a high-level type based on Codex JSONL. Summarize related actions in the description, such as reading source, calling a tool or editing a file. | tokens.operations | agreed |
 | tokens.attribution | Codex JSONL token_count events expose info.last_token_usage and cumulative info.total_token_usage. Usage includes cached_input_tokens and reasoning_output_tokens where recorded. | tokens.counters | observed |
 | tokens.attribution | Codex JSONL uses call_id to correlate tool calls with results and records task boundaries. | tokens.calls | observed |
-| tokens.attribution | Attribute token counts once per observed model request group when the evidence supports that boundary. Operation rows describe activity and carry no allocated share of request usage. | tokens.attribution | proposed |
+| tokens.attribution | Emit one row per observed model request group when the evidence supports that boundary. Summarize associated operations in the row description and report the usage once. Use a descriptive row with null counters for significant activity with no attributable usage. | tokens.attribution | proposed |
 | tokens.attribution | Pair calls and results by call_id within the session. Merge adjacent operations of the same kind within an attributable group. Use deterministic descriptions and preserve ambiguous run_command entries as unknown commands. | tokens.grouping | proposed |
-| tokens.subagents | Represent a delegated task as an ordered subagent step with a concise description. Include the child thread ID on the step and the recorded agent role on the linked thread row when available. Include a separate result step when a distinct completion or result is recorded and can be linked to the delegation. | tokens.subagent-step | agreed |
-| tokens.subagents | Keep parent request counters and child thread counters separate. Report unknown child counts as null. Store a single usage row per thread and reference the same child thread from its spawn and result rows. Parent totals cover parent usage only. | tokens.subagent-usage | agreed |
+| tokens.subagents | Label each row with the executing agent. Use main for the root thread, the recorded agent name or role for a child and subagent if neither was recorded. Describe delegations and distinct results in timeline order when observed. | tokens.subagent-step | agreed |
+| tokens.subagents | Use the executing thread ID to keep usage distinct when agents share a name. Report each request once under the agent that ran it. Preserve unknown child usage as null when only the delegation is known and exclude child usage from parent totals. | tokens.subagent-usage | agreed |
 | tokens.attribution | Use last_token_usage with the cumulative snapshot to recognize new usage. Deduplicate repeated snapshots. Derive a delta only from comparable, monotonic cumulative counters and keep ambiguous counts unknown. | tokens.dedup | proposed |
 | tokens.attribution | Report cached input as a subset of total input and reasoning output as a subset of total output where recorded. Never add these subsets again to the parent counts. | tokens.cached | proposed |
-| tokens.history | Show per-turn input and output and session totals separately. Keep a recorded session total when some usage cannot be attributed to groups, and preserve nulls for unknown values. | tokens.totals | proposed |
-| tokens.history | Retain the Git commit ID when recorded as evidence for future historical size reconstruction. Historical size is unknown when the relevant snapshot or measurement is unavailable, and current checkout size cannot stand in for it. | tokens.checkout-size | proposed |
+| tokens.history | Derive per-turn and session summaries from attributable usage without counting the same counters twice. When a recorded thread total is available but its usage cannot be fully attributed, emit a session_total row for that thread in place of its per-group token counts. Keep descriptive rows and leave their counters null in that case. | tokens.totals | proposed |
+| tokens.history | Retain the Git commit ID as an optional row field when recorded for future historical size reconstruction. Historical size is unknown when the relevant snapshot or measurement is unavailable. | tokens.checkout-size | proposed |
 | cli | Render separate compact charts for average input and output tokens per turn. Plot one point for each session in oldest-first session order with session ordinal on the horizontal axis. Divide each session total by its recorded turn count when both are complete and the count is positive. Use a gap when the average is unavailable. | cli.chart | proposed |
 | cli | Go asciigraph v0.10.0 received a PASS in a direct-only Pulse review with zero advisories and flags and no dependencies. It is a candidate for terminal charting. | cli.chart-dependency | reviewed |
 | files | Expose file activity as gh ludex files with JSON as the default. Use the same current-project session selection as the token command with the latest session and up to nine preceding sessions. | files.command | agreed |
@@ -179,65 +179,42 @@ export const fileReport = {
 ```ts
 export const tokenReport = {
   schemaVersion: 1,
-  sessions: [
+  rows: [
     {
-      id: "session-1",
-      rootThreadId: "thread-1",
-      createdAt: "2026-01-01T12:00:00Z",
-      updatedAt: "2026-01-01T12:02:00Z",
-      gitCommit: null,
-    },
-  ],
-  threads: [
-    {
-      id: "thread-1",
       sessionId: "session-1",
-      parentThreadId: null,
-      role: null,
+      threadId: "thread-1",
+      agent: "main",
+      turn: 1,
+      timestamp: "2026-01-01T12:00:30Z",
+      type: "read",
+      description: "Read two project files and delegated the command structure review",
       inputTokens: 1240,
       cachedInputTokens: 800,
       outputTokens: 96,
-      reasoningOutputTokens: null,
     },
     {
-      id: "thread-2",
       sessionId: "session-1",
-      parentThreadId: "thread-1",
-      role: "explorer",
+      threadId: "thread-2",
+      agent: "explorer",
+      turn: 1,
+      timestamp: "2026-01-01T12:01:00Z",
+      type: "read",
+      description: "Reviewed the command definitions",
       inputTokens: 360,
       cachedInputTokens: null,
       outputTokens: 42,
-      reasoningOutputTokens: null,
     },
-  ],
-  groups: [
     {
-      id: "group-1",
+      sessionId: "session-1",
       threadId: "thread-1",
+      agent: "main",
       turn: 1,
-      inputTokens: 1240,
-      cachedInputTokens: 800,
-      outputTokens: 96,
-      reasoningOutputTokens: null,
-    },
-  ],
-  operations: [
-    {
-      groupId: "group-1",
-      type: "read",
-      description: "Read two project files",
-    },
-    {
-      groupId: "group-1",
-      type: "subagent",
-      description: "Delegated the command structure review",
-      childThreadId: "thread-2",
-    },
-    {
-      groupId: "group-1",
+      timestamp: "2026-01-01T12:02:00Z",
       type: "subagent_result",
-      description: "Received the command structure review",
-      childThreadId: "thread-2",
+      description: "Received the command structure review from explorer",
+      inputTokens: null,
+      cachedInputTokens: null,
+      outputTokens: null,
     },
   ],
 };
