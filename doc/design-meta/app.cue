@@ -23,6 +23,9 @@ reports: [{
 	}, {
 		title: "Verification and examples"
 		sections: [{
+			title: "Report schemas"
+			notes: ["ludex.report-types"]
+		}, {
 			title: "Token report"
 			notes: ["ludex.example"]
 		}, {
@@ -42,6 +45,12 @@ reports: [{
 }]
 
 notes: [
+	{
+		name:     "ludex.report-types"
+		title:    "Shared Report Types"
+		filepath: "examples/report-types.ts"
+		labels: ["schema", "typescript"]
+	},
 	{
 		name:     "ludex.commands-example"
 		title:    "Proposed Command Execution Report Example"
@@ -78,7 +87,7 @@ notes: [
 		name:  "ludex.overview"
 		title: "Scope"
 		markdown: """
-			`gh ludex` is a GitHub CLI extension for inspecting locally persisted Codex CLI session telemetry. The first command reports input and output token use for one selected recent project session. The second command reports observed file activity across recent project sessions. The third reports recorded command executions and how much of their output reached the model. The audit command checks local Codex and project session availability.
+			`gh ludex` is a GitHub CLI extension for inspecting locally persisted Codex CLI session telemetry. The first command reports input and output token use for one selected recent project session. The second reports observed file activity. The third reports recorded command executions and how much of their output reached the model. Each report covers one selected recent project session. The audit command checks local Codex and project session availability.
 
 			Specification rows distinguish agreed behavior, proposals, observed Codex fields and the chart dependency review. The TypeScript examples illustrate proposed JSON shapes for a Go implementation.
 

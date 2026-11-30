@@ -1,0 +1,64 @@
+export interface SessionMetadata {
+  id: string;
+  // RFC 3339 UTC timestamps when recorded.
+  createdAt: string | null;
+  updatedAt: string | null;
+  // Elapsed span between createdAt and updatedAt, including idle time.
+  durationMs: number | null;
+  // Absolute root of the checkout used to select the session.
+  projectRoot: string;
+  gitCommit: string | null;
+}
+
+export interface SessionReport {
+  schemaVersion: 1;
+  session: SessionMetadata;
+}
+
+export interface TokenRow {
+  threadId: string;
+  agent: string;
+  turn: number;
+  timestamp: string | null;
+  durationMs: number | null;
+  type: string;
+  description: string;
+  inputTokens: number | null;
+  cachedInputTokens: number | null;
+  outputTokens: number | null;
+}
+
+export interface TokenReport extends SessionReport {
+  rows: TokenRow[];
+}
+
+export interface FileActivity {
+  path: string;
+  readCount: number;
+  editCount: number;
+  sizeBytes: number | null;
+}
+
+export interface FileReport extends SessionReport {
+  files: FileActivity[];
+  unresolvedOperations: { description: string }[];
+  limitations: string[];
+}
+
+export interface CommandExecution {
+  threadId: string;
+  agentRole: string | null;
+  command: string;
+  cwd?: string;
+  outcome?: string;
+  outputBytes: number | null;
+  modelOutputBytes: number | null;
+  modelOutputTokensEstimate: number | null;
+  tokenizer: string | null;
+  truncated: boolean | null;
+  retainedPercent: number | null;
+}
+
+export interface CommandReport extends SessionReport {
+  commands: CommandExecution[];
+}
