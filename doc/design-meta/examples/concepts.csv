@@ -7,3 +7,4 @@ tokens.subagents,Delegated steps and separate child thread usage,tokens
 cli,GitHub CLI extension and its output,
 files,Observed file reads and edits with current file metadata,
 commands,Recorded shell executions and command output coverage,
+cli.audit,Local Codex and project session readiness checks,cli

@@ -8,7 +8,7 @@ Current specification for the Codex CLI session telemetry extension.
 
 #### Scope
 
-`gh ludex` is a GitHub CLI extension for inspecting locally persisted Codex CLI session telemetry. The first command reports input and output token use for one selected recent project session. The second command reports observed file activity across recent project sessions. The third reports recorded command executions and how much of their output reached the model.
+`gh ludex` is a GitHub CLI extension for inspecting locally persisted Codex CLI session telemetry. The first command reports input and output token use for one selected recent project session. The second command reports observed file activity across recent project sessions. The third reports recorded command executions and how much of their output reached the model. The audit command checks local Codex and project session availability.
 
 Specification rows distinguish agreed behavior, proposals, observed Codex fields and the chart dependency review. The TypeScript examples illustrate proposed JSON shapes for a Go implementation.
 
@@ -21,7 +21,7 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | concept | description | id | status |
 | --- | --- | --- | --- |
 | cli | Implement a Go GitHub CLI extension invoked as gh ludex. | cli.extension | agreed |
-| cli | Provide three subcommands for token history, file activity and command execution. | cli.commands | agreed |
+| cli | Provide three report subcommands for token history, file activity and command execution, plus an audit command. | cli.commands | agreed |
 | cli | Use JSON as the default output for token history. | cli.json | agreed |
 | cli | Run gh ludex tokens --session <number> to report one project session. Pass 0 for the most recent session and -1 for the preceding one, down to -9 within the retained selection. The session argument is required. Reject invalid or unavailable numbers with a diagnostic and a nonzero exit status. | cli.tokens | agreed |
 | cli | The token JSON envelope contains schemaVersion and a single session object. The session includes its ID, timestamps, recorded Git commit when available and a flat rows array in chronological order. Each row includes executing thread ID, agent, turn, timestamp, durationMs, a high-level type, a concise description and token counts. Keep token counts as integers or null for unavailable values. Write diagnostics to stderr. | cli.schema | proposed |
@@ -57,6 +57,10 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | commands | Keep known fields when output or descendant history is missing. Preserve zero for known empty output, use null for unavailable measurements and never reconstruct omitted output from a truncation marker. | commands.coverage | agreed |
 | commands | A future token retention percentage can use the same tokenizer for full and retained output when both texts are available. The byte retention percentage measures retained output even when token estimates are unavailable. | commands.token-retention | proposed |
 | tokens.attribution | Keep timestamp as the UTC time of the usage event or activity record. For a usage row, durationMs is elapsed wall-clock time from the first reliably associated event to the usage event. For an activity-only row, use the recorded duration or a matched start and end. Use null when the interval cannot be established or the row is a session total. Durations can overlap across agents. | tokens.duration | proposed |
+| cli | Support gh ludex --help and --help on tokens, files, commands and audit. Show a short purpose, usage, arguments, flags, defaults and examples as applicable. Token help explains the required --session offset with 0 and -1 examples. Help exits successfully without needing Codex or session data. | cli.help | agreed |
+| cli.audit | Provide gh ludex audit to check whether Codex is on PATH and runnable and whether readable Codex sessions are available for the current project. Use the report commands’ project matching and session eligibility rules. | cli.audit | agreed |
+| cli.audit | Emit JSON by default with schemaVersion, a Codex check that includes the version when available, and a project session check with the number of readable eligible sessions in the recent selection. Distinguish a missing CLI, a failed version check, unavailable history and no matching sessions. An unavailable check has an unknown count. | cli.audit-output | proposed |
+| cli.audit | Exit 0 when Codex is runnable and at least one readable eligible session is found. Exit 1 when readiness cannot be confirmed and still emit the structured results. Inspect local data without starting a model session, changing stored history or requesting login. | cli.audit-exit | proposed |
 
 ### Unresolved decisions
 
@@ -97,6 +101,9 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | commands | Report both byte counts as 0 and truncated as false. Set retainedPercent to null because the denominator is zero. | commands.empty | The record confirms a completed command with no output and no truncation. |
 | cli | An offset of 0 selects the latest session and -1 selects the previous session. Each successful report contains exactly one session. An omitted offset or an offset of 1 or -3 produces a diagnostic and exits nonzero. | cli.session-number | The project has three sessions ranked by most recent activity. |
 | tokens.attribution | Report durationMs as 1500 for the usage row and null for the result row. Preserve the UTC timestamp of each ending event. | tokens.duration | A usage event follows its first associated event by 1500 milliseconds. A separate result event has no duration or matching start. |
+| cli | Print human-readable help and exit 0. Token help explains the required offset. | cli.help | Codex is absent and the caller requests root help or tokens --help. |
+| cli.audit | Report the detected version and a count of two. Exit 0. | cli.audit-ready | Codex is runnable and the project has two readable eligible sessions. |
+| cli.audit | Report the distinct reason and exit 1. Use 0 for a successful lookup with no matches and null when a count cannot be determined. | cli.audit-unavailable | Codex is absent, the history cannot be read, or readable history has no project matches. |
 
 ### Command execution report
 
@@ -148,6 +155,7 @@ export const commandReport = {
 | GitHub CLI extension and its output | cli |  |
 | Observed file reads and edits with current file metadata | files |  |
 | Recorded shell executions and command output coverage | commands |  |
+| Local Codex and project session readiness checks | cli.audit | cli |
 
 ### File activity report
 
