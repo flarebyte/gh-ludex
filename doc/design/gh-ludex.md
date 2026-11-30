@@ -24,7 +24,7 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | cli | Provide three subcommands for token history, file activity and command execution. | cli.commands | agreed |
 | cli | Use JSON as the default output for token history. | cli.json | agreed |
 | cli | Expose token history as gh ludex tokens with table or chart as explicit alternate formats. | cli.tokens | proposed |
-| cli | The JSON envelope includes schemaVersion and sessions. Sessions include IDs, timestamps, totals and ordered operation groups. Keep token counts as integers or null for unavailable values. Write diagnostics to stderr. | cli.schema | proposed |
+| cli | The token JSON envelope contains schemaVersion and flat sessions, threads, groups and operations arrays. Sessions reference a root thread. Thread rows hold totals and reference their session. Group rows reference a thread and ordered operation rows reference a group. IDs are unique within each array that defines them. Keep token counts as integers or null for unavailable values. Write diagnostics to stderr. | cli.schema | proposed |
 | sessions | Identify the latest Codex CLI session in the current project and up to nine preceding sessions. | sessions.project | agreed |
 | sessions | Use the canonical nearest Git checkout root at invocation and at the session working directory. Include subdirectories of that checkout and keep linked worktrees, nested repositories and independent clones distinct. | sessions.checkout | proposed |
 | sessions | Use local Codex App Server thread/list for discovery. Its cwd filter is exact. Page through eligible sources newest first and filter matches by checkout before applying the limit. Deduplicate by thread ID. | sessions.discovery | proposed |
@@ -34,10 +34,10 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | tokens.attribution | Provide ordered objects with input and output tokens, a concise human-readable description and an operation type based on Codex JSONL. Condense verbose events into high-level operations such as reads, internal tool calls and writes. | tokens.operations | agreed |
 | tokens.attribution | Codex JSONL token_count events expose info.last_token_usage and cumulative info.total_token_usage. Usage includes cached_input_tokens and reasoning_output_tokens where recorded. | tokens.counters | observed |
 | tokens.attribution | Codex JSONL uses call_id to correlate tool calls with results and records task boundaries. | tokens.calls | observed |
-| tokens.attribution | Attribute token counts once per observed model request group when the evidence supports that boundary. Nested operation summaries are descriptive and carry no allocated share of request usage. | tokens.attribution | proposed |
+| tokens.attribution | Attribute token counts once per observed model request group when the evidence supports that boundary. Operation rows describe activity and carry no allocated share of request usage. | tokens.attribution | proposed |
 | tokens.attribution | Pair calls and results by call_id within the session. Merge adjacent operations of the same kind within an attributable group. Use deterministic descriptions and preserve ambiguous run_command entries as unknown commands. | tokens.grouping | proposed |
-| tokens.subagents | Represent a delegated task as an ordered subagent step with a concise description. Include the agent role and child thread ID when recorded. Include a separate result step when a distinct completion or result is recorded and can be linked to the delegation. | tokens.subagent-step | agreed |
-| tokens.subagents | Keep parent request counters and child thread counters separate. Report unknown child counts as null. Count each child thread once across its spawn and result records, and exclude its usage from parent totals. | tokens.subagent-usage | agreed |
+| tokens.subagents | Represent a delegated task as an ordered subagent step with a concise description. Include the child thread ID on the step and the recorded agent role on the linked thread row when available. Include a separate result step when a distinct completion or result is recorded and can be linked to the delegation. | tokens.subagent-step | agreed |
+| tokens.subagents | Keep parent request counters and child thread counters separate. Report unknown child counts as null. Store a single usage row per thread and reference the same child thread from its spawn and result rows. Parent totals cover parent usage only. | tokens.subagent-usage | agreed |
 | tokens.attribution | Use last_token_usage with the cumulative snapshot to recognize new usage. Deduplicate repeated snapshots. Derive a delta only from comparable, monotonic cumulative counters and keep ambiguous counts unknown. | tokens.dedup | proposed |
 | tokens.attribution | Report cached input as a subset of total input and reasoning output as a subset of total output where recorded. Never add these subsets again to the parent counts. | tokens.cached | proposed |
 | tokens.history | Show per-turn input and output and session totals separately. Keep a recorded session total when some usage cannot be attributed to groups, and preserve nulls for unknown values. | tokens.totals | proposed |
@@ -181,49 +181,65 @@ export const tokenReport = {
   schemaVersion: 1,
   sessions: [
     {
-      id: "00000000-0000-4000-8000-000000000001",
+      id: "session-1",
+      rootThreadId: "thread-1",
       createdAt: "2026-01-01T12:00:00Z",
       updatedAt: "2026-01-01T12:02:00Z",
       gitCommit: null,
-      totals: {
-        inputTokens: 1240,
-        cachedInputTokens: 800,
-        outputTokens: 96,
-        reasoningOutputTokens: null,
-      },
-      groups: [
-        {
-          turn: 1,
-          operationType: "read",
-          description: "Read project configuration and command definitions",
-          inputTokens: 1240,
-          cachedInputTokens: 800,
-          outputTokens: 96,
-          reasoningOutputTokens: null,
-          operations: [
-            { type: "read", description: "Read two project files" },
-            {
-              type: "subagent",
-              description: "Review the command structure",
-              role: "explorer",
-              childThreadId: "00000000-0000-4000-8000-000000000002",
-              childUsage: {
-                inputTokens: 360,
-                cachedInputTokens: null,
-                outputTokens: 42,
-                reasoningOutputTokens: null,
-              },
-            },
-            {
-              type: "subagent_result",
-              description: "Received the command structure review",
-              childThreadId: "00000000-0000-4000-8000-000000000002",
-            },
-          ],
-        },
-      ],
     },
   ],
-}
+  threads: [
+    {
+      id: "thread-1",
+      sessionId: "session-1",
+      parentThreadId: null,
+      role: null,
+      inputTokens: 1240,
+      cachedInputTokens: 800,
+      outputTokens: 96,
+      reasoningOutputTokens: null,
+    },
+    {
+      id: "thread-2",
+      sessionId: "session-1",
+      parentThreadId: "thread-1",
+      role: "explorer",
+      inputTokens: 360,
+      cachedInputTokens: null,
+      outputTokens: 42,
+      reasoningOutputTokens: null,
+    },
+  ],
+  groups: [
+    {
+      id: "group-1",
+      threadId: "thread-1",
+      turn: 1,
+      inputTokens: 1240,
+      cachedInputTokens: 800,
+      outputTokens: 96,
+      reasoningOutputTokens: null,
+    },
+  ],
+  operations: [
+    {
+      groupId: "group-1",
+      type: "read",
+      description: "Read two project files",
+    },
+    {
+      groupId: "group-1",
+      type: "subagent",
+      description: "Delegated the command structure review",
+      childThreadId: "thread-2",
+    },
+    {
+      groupId: "group-1",
+      type: "subagent_result",
+      description: "Received the command structure review",
+      childThreadId: "thread-2",
+    },
+  ],
+};
 ```
 
