@@ -8,7 +8,7 @@ Current specification for the Codex CLI session telemetry extension.
 
 #### Scope
 
-`gh ludex` is a GitHub CLI extension for inspecting locally persisted Codex CLI session telemetry. The first command focuses on input and output token use across recent sessions for the current project. The second command reports observed file activity across the same project sessions. The third reports recorded command executions and how much of their output reached the model.
+`gh ludex` is a GitHub CLI extension for inspecting locally persisted Codex CLI session telemetry. The first command reports input and output token use for one selected recent project session. The second command reports observed file activity across recent project sessions. The third reports recorded command executions and how much of their output reached the model.
 
 Specification rows distinguish agreed behavior, proposals, observed Codex fields and the chart dependency review. The TypeScript examples illustrate proposed JSON shapes for a Go implementation.
 
@@ -23,8 +23,8 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | cli | Implement a Go GitHub CLI extension invoked as gh ludex. | cli.extension | agreed |
 | cli | Provide three subcommands for token history, file activity and command execution. | cli.commands | agreed |
 | cli | Use JSON as the default output for token history. | cli.json | agreed |
-| cli | Expose token history as gh ludex tokens with table or chart as explicit alternate formats. | cli.tokens | proposed |
-| cli | The token JSON envelope contains schemaVersion and a single rows array. Each row includes session ID, executing thread ID, agent, turn, timestamp, a high-level type, a concise description and token counts. Within a session, preserve chronological order. Keep token counts as integers or null for unavailable values. Write diagnostics to stderr. | cli.schema | proposed |
+| cli | Run gh ludex tokens --session <number> to report one project session. Pass 0 for the most recent session and -1 for the preceding one, down to -9 within the retained selection. The session argument is required. Reject invalid or unavailable numbers with a diagnostic and a nonzero exit status. | cli.tokens | agreed |
+| cli | The token JSON envelope contains schemaVersion and a single session object. The session includes its ID, timestamps, recorded Git commit when available and a flat rows array in chronological order. Each row includes executing thread ID, agent, turn, timestamp, durationMs, a high-level type, a concise description and token counts. Keep token counts as integers or null for unavailable values. Write diagnostics to stderr. | cli.schema | proposed |
 | sessions | Identify the latest Codex CLI session in the current project and up to nine preceding sessions. | sessions.project | agreed |
 | sessions | Use the canonical nearest Git checkout root at invocation and at the session working directory. Include subdirectories of that checkout and keep linked worktrees, nested repositories and independent clones distinct. | sessions.checkout | proposed |
 | sessions | Use local Codex App Server thread/list for discovery. Its cwd filter is exact. Page through eligible sources newest first and filter matches by checkout before applying the limit. Deduplicate by thread ID. | sessions.discovery | proposed |
@@ -41,8 +41,8 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | tokens.attribution | Use last_token_usage with the cumulative snapshot to recognize new usage. Deduplicate repeated snapshots. Derive a delta only from comparable, monotonic cumulative counters and keep ambiguous counts unknown. | tokens.dedup | proposed |
 | tokens.attribution | Report cached input as a subset of total input and reasoning output as a subset of total output where recorded. Never add these subsets again to the parent counts. | tokens.cached | proposed |
 | tokens.history | Derive per-turn and session summaries from attributable usage without counting the same counters twice. When a recorded thread total is available but its usage cannot be fully attributed, emit a session_total row for that thread in place of its per-group token counts. Keep descriptive rows and leave their counters null in that case. | tokens.totals | proposed |
-| tokens.history | Retain the Git commit ID as an optional row field when recorded for future historical size reconstruction. Historical size is unknown when the relevant snapshot or measurement is unavailable. | tokens.checkout-size | proposed |
-| cli | Render separate compact charts for average input and output tokens per turn. Plot one point for each session in oldest-first session order with session ordinal on the horizontal axis. Divide each session total by its recorded turn count when both are complete and the count is positive. Use a gap when the average is unavailable. | cli.chart | proposed |
+| tokens.history | Retain the Git commit ID in session metadata when recorded for future historical size reconstruction. Historical size is unknown when the relevant snapshot or measurement is unavailable. | tokens.checkout-size | proposed |
+| cli | Offer table and chart as explicit alternate formats for the selected session. Plot separate compact input and output charts in turn order. Use a gap when a turn total is unavailable. | cli.chart | proposed |
 | cli | Go asciigraph v0.10.0 received a PASS in a direct-only Pulse review with zero advisories and flags and no dependencies. It is a candidate for terminal charting. | cli.chart-dependency | reviewed |
 | files | Expose file activity as gh ludex files with JSON as the default. Use the same current-project session selection as the token command with the latest session and up to nine preceding sessions. | files.command | agreed |
 | files | Aggregate observed reads and successful edits by normalized file path. Count at most once per file and category within an operation. | files.counts | agreed |
@@ -56,6 +56,7 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | commands | Report truncated as true or false when the record establishes whether output was omitted, and null when evidence is insufficient. Calculate retainedPercent as 100 times modelOutputBytes divided by outputBytes when both are known and outputBytes is positive. Use null otherwise. | commands.truncation | agreed |
 | commands | Keep known fields when output or descendant history is missing. Preserve zero for known empty output, use null for unavailable measurements and never reconstruct omitted output from a truncation marker. | commands.coverage | agreed |
 | commands | A future token retention percentage can use the same tokenizer for full and retained output when both texts are available. The byte retention percentage measures retained output even when token estimates are unavailable. | commands.token-retention | proposed |
+| tokens.attribution | Keep timestamp as the UTC time of the usage event or activity record. For a usage row, durationMs is elapsed wall-clock time from the first reliably associated event to the usage event. For an activity-only row, use the recorded duration or a matched start and end. Use null when the interval cannot be established or the row is a session total. Durations can overlap across agents. | tokens.duration | proposed |
 
 ### Unresolved decisions
 
@@ -84,7 +85,7 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | tokens.attribution | Count the new usage once and preserve the input and output breakdown. | tokens.counting | A usage snapshot repeats and a subsequent model request has a larger cumulative total. |
 | tokens.attribution | Pair each result with its call and group adjacent reads without charging the request multiple times. | tokens.calls | A model request reads several files and a tool result arrives separately from its call. |
 | tokens.history | Preserve missing values as unknown and show the known observations. | tokens.missing | The selected session has incomplete counters and lacks a historical Git snapshot. |
-| cli | Each chart has two average points and a gap at the missing session position. | cli.charts | Three selected sessions have complete usage and turn counts for two of them. |
+| cli | Each chart has two points and a gap at the position of the turn with missing usage. | cli.charts | The selected session contains three turns with complete usage for two of them. |
 | tokens.subagents | Show the delegation and result in order, preserve the recorded role and ID, and report each thread's counters once under its own scope. | tokens.subagent-usage | A parent spawns a child thread with a recorded role and ID, receives a distinct result and both threads have usage counters. |
 | tokens.subagents | Show the delegation with unknown child token counts and keep the parent's observed usage. | tokens.subagent-missing | A parent delegates a task and no child usage is available. |
 | files | Report one project-relative row with one read and one edit, using the same selected project sessions as the token report. | files.aggregation | An operation reads the same file twice through different relative spellings and a later operation successfully edits it. |
@@ -94,6 +95,8 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | commands | Report truncated as true and retainedPercent as 40. Estimate tokens for the retained output when the tokenizer is available. | commands.retention | Recorded metadata establishes truncation and 400 of 1000 output bytes were retained, excluding the truncation notice. |
 | commands | Keep the retained byte count and report truncated as true. Set outputBytes and retainedPercent to null. | commands.unknown | Only shortened model-facing output and a truncation marker are recorded. |
 | commands | Report both byte counts as 0 and truncated as false. Set retainedPercent to null because the denominator is zero. | commands.empty | The record confirms a completed command with no output and no truncation. |
+| cli | An offset of 0 selects the latest session and -1 selects the previous session. Each successful report contains exactly one session. An omitted offset or an offset of 1 or -3 produces a diagnostic and exits nonzero. | cli.session-number | The project has three sessions ranked by most recent activity. |
+| tokens.attribution | Report durationMs as 1500 for the usage row and null for the result row. Preserve the UTC timestamp of each ending event. | tokens.duration | A usage event follows its first associated event by 1500 milliseconds. A separate result event has no duration or matching start. |
 
 ### Command execution report
 
@@ -179,44 +182,50 @@ export const fileReport = {
 ```ts
 export const tokenReport = {
   schemaVersion: 1,
-  rows: [
-    {
-      sessionId: "session-1",
-      threadId: "thread-1",
-      agent: "main",
-      turn: 1,
-      timestamp: "2026-01-01T12:00:30Z",
-      type: "read",
-      description: "Read two project files and delegated the command structure review",
-      inputTokens: 1240,
-      cachedInputTokens: 800,
-      outputTokens: 96,
-    },
-    {
-      sessionId: "session-1",
-      threadId: "thread-2",
-      agent: "explorer",
-      turn: 1,
-      timestamp: "2026-01-01T12:01:00Z",
-      type: "read",
-      description: "Reviewed the command definitions",
-      inputTokens: 360,
-      cachedInputTokens: null,
-      outputTokens: 42,
-    },
-    {
-      sessionId: "session-1",
-      threadId: "thread-1",
-      agent: "main",
-      turn: 1,
-      timestamp: "2026-01-01T12:02:00Z",
-      type: "subagent_result",
-      description: "Received the command structure review from explorer",
-      inputTokens: null,
-      cachedInputTokens: null,
-      outputTokens: null,
-    },
-  ],
+  session: {
+    id: "session-1",
+    createdAt: "2026-01-01T12:00:00Z",
+    updatedAt: "2026-01-01T12:02:00Z",
+    gitCommit: null,
+    rows: [
+      {
+        threadId: "thread-1",
+        agent: "main",
+        turn: 1,
+        timestamp: "2026-01-01T12:00:30Z",
+        durationMs: 12000,
+        type: "read",
+        description: "Read two project files and delegated the command structure review",
+        inputTokens: 1240,
+        cachedInputTokens: 800,
+        outputTokens: 96,
+      },
+      {
+        threadId: "thread-2",
+        agent: "explorer",
+        turn: 1,
+        timestamp: "2026-01-01T12:01:00Z",
+        durationMs: 8500,
+        type: "read",
+        description: "Reviewed the command definitions",
+        inputTokens: 360,
+        cachedInputTokens: null,
+        outputTokens: 42,
+      },
+      {
+        threadId: "thread-1",
+        agent: "main",
+        turn: 1,
+        timestamp: "2026-01-01T12:02:00Z",
+        durationMs: null,
+        type: "subagent_result",
+        description: "Received the command structure review from explorer",
+        inputTokens: null,
+        cachedInputTokens: null,
+        outputTokens: null,
+      },
+    ],
+  },
 };
 ```
 
