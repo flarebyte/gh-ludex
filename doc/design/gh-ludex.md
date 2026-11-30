@@ -1,0 +1,125 @@
+# gh ludex Design
+
+Current specification for the Codex CLI session telemetry extension.
+
+## Behavior and open questions
+
+### Introduction
+
+#### Scope
+
+`gh ludex` is a GitHub CLI extension for inspecting locally persisted Codex CLI session telemetry. The first command focuses on input and output token use across recent sessions for the current project. The second command remains open.
+
+Specification rows distinguish agreed behavior, proposals, observed Codex fields and the chart dependency review. The TypeScript example illustrates the proposed JSON shape for a Go implementation.
+
+[Codex App Server thread listing](https://learn.chatgpt.com/docs/app-server#list-threads-with-pagination--filters)
+
+### Specification
+
+#### Specification
+
+| concept | description | id | status |
+| --- | --- | --- | --- |
+| cli | Implement a Go GitHub CLI extension invoked as gh ludex. | cli.extension | agreed |
+| cli | Plan for two initial subcommands. The first examines retrospective token use. | cli.commands | agreed |
+| cli | Use JSON as the default output for token history. | cli.json | agreed |
+| cli | Expose token history as gh ludex tokens with table or chart as explicit alternate formats. | cli.tokens | proposed |
+| cli | The JSON envelope includes schemaVersion and sessions. Sessions include IDs, timestamps, totals and ordered operation groups. Keep token counts as integers or null for unavailable values. Write diagnostics to stderr. | cli.schema | proposed |
+| sessions | Identify the latest Codex CLI session in the current project and up to nine preceding sessions. | sessions.project | agreed |
+| sessions | Use the canonical nearest Git checkout root at invocation and at the session working directory. Include subdirectories of that checkout and keep linked worktrees, nested repositories and independent clones distinct. | sessions.checkout | proposed |
+| sessions | Use local Codex App Server thread/list for discovery. Its cwd filter is exact. Page through eligible sources newest first and filter matches by checkout before applying the limit. Deduplicate by thread ID. | sessions.discovery | proposed |
+| sessions | Rank sessions by most recent recorded activity using updatedAt so resumed work can move an existing session forward. Keep ties deterministic by ID and examine all candidates tied at the cutoff. | sessions.recency | proposed |
+| sessions | Use the selected thread IDs to read locally persisted Codex JSONL through a version-aware reader. A session with unavailable usage can still appear with unknown counts. | sessions.history | proposed |
+| tokens.history | Show input and output token usage over time so users can study changes as the codebase grows. Historical repository size may be unavailable. | tokens.history | agreed |
+| tokens.attribution | Provide ordered objects with input and output tokens, a concise human-readable description and an operation type based on Codex JSONL. Condense verbose events into high-level operations such as reads, internal tool calls and writes. | tokens.operations | agreed |
+| tokens.attribution | Codex JSONL token_count events expose info.last_token_usage and cumulative info.total_token_usage. Usage includes cached_input_tokens and reasoning_output_tokens where recorded. | tokens.counters | observed |
+| tokens.attribution | Codex JSONL uses call_id to correlate tool calls with results and records task boundaries. | tokens.calls | observed |
+| tokens.attribution | Attribute token counts once per observed model request group when the evidence supports that boundary. Nested operation summaries are descriptive and carry no allocated share of request usage. | tokens.attribution | proposed |
+| tokens.attribution | Pair calls and results by call_id within the session. Merge adjacent operations of the same kind within an attributable group. Use deterministic descriptions and preserve ambiguous run_command entries as unknown commands. | tokens.grouping | proposed |
+| tokens.attribution | Use last_token_usage with the cumulative snapshot to recognize new usage. Deduplicate repeated snapshots. Derive a delta only from comparable, monotonic cumulative counters and keep ambiguous counts unknown. | tokens.dedup | proposed |
+| tokens.attribution | Report cached input as a subset of total input and reasoning output as a subset of total output where recorded. Never add these subsets again to the parent counts. | tokens.cached | proposed |
+| tokens.history | Show per-turn input and output and session totals separately. Keep a recorded session total when some usage cannot be attributed to groups, and preserve nulls for unknown values. | tokens.totals | proposed |
+| tokens.history | Retain the Git commit ID when recorded as evidence for future historical size reconstruction. Historical size is unknown when the relevant snapshot or measurement is unavailable, and current checkout size cannot stand in for it. | tokens.checkout-size | proposed |
+| cli | Render separate compact charts for average input and output tokens per turn. Plot one point for each session in oldest-first session order with session ordinal on the horizontal axis. Divide each session total by its recorded turn count when both are complete and the count is positive. Use a gap when the average is unavailable. | cli.chart | proposed |
+| cli | Go asciigraph v0.10.0 received a PASS in a direct-only Pulse review with zero advisories and flags and no dependencies. It is a candidate for terminal charting. | cli.chart-dependency | reviewed |
+
+### Unresolved decisions
+
+#### Open Questions
+
+| concept | id | question |
+| --- | --- | --- |
+| cli | cli.second | What should the second subcommand do and what should it be called? |
+| sessions | sessions.exec | Should scripted codex exec sessions be included with interactive Codex CLI sessions? |
+| sessions | sessions.archive | Should archived sessions count toward the recent-session limit? |
+| sessions | sessions.non-git | Should invocation outside Git use the exact working directory or require a Git checkout? |
+| sessions | sessions.compatibility | Which Codex versions and JSONL layouts are supported? |
+| tokens.history | tokens.size | Which codebase size metric and source snapshot should historical comparisons use when a commit is available? |
+
+## Verification and examples
+
+### Acceptance scenarios
+
+#### Acceptance Scenarios
+
+| concept | expected | id | scenario |
+| --- | --- | --- | --- |
+| sessions | Only sessions in the current checkout qualify, including ordinary child paths. | sessions.isolation | History contains sessions in the checkout root, child paths, a nested repository and an unrelated checkout. |
+| sessions | Continue paging until the latest ten unique matches are known or eligible history is exhausted. | sessions.pagination | The newest page contains fewer than ten matching sessions but later pages contain more. |
+| sessions | The older session moves ahead and appears once. | sessions.recency | An older session is resumed and its recorded activity later exceeds a newer session's timestamp. |
+| sessions | Return an empty result or only the recorded matches. | sessions.sparse | The project has no stored sessions or fewer than ten. |
+| tokens.attribution | Count the new usage once and preserve the input and output breakdown. | tokens.counting | A usage snapshot repeats and a subsequent model request has a larger cumulative total. |
+| tokens.attribution | Pair each result with its call and group adjacent reads without charging the request multiple times. | tokens.calls | A model request reads several files and a tool result arrives separately from its call. |
+| tokens.history | Preserve missing values as unknown and show the known observations. | tokens.missing | The selected session has incomplete counters and lacks a historical Git snapshot. |
+| cli | Each chart has two average points and a gap at the missing session position. | cli.charts | Three selected sessions have complete usage and turn counts for two of them. |
+
+### Concept registry
+
+#### Concept Registry
+
+| description | id | parent |
+| --- | --- | --- |
+| Local Codex session discovery and project selection | sessions |  |
+| Retrospective token reporting | tokens |  |
+| Usage counters and operation grouping | tokens.attribution | tokens |
+| Session trends and historical codebase context | tokens.history | tokens |
+| GitHub CLI extension and its output | cli |  |
+
+### Token report
+
+#### Proposed Token Report Example
+
+```ts
+export const tokenReport = {
+  schemaVersion: 1,
+  sessions: [
+    {
+      id: "00000000-0000-4000-8000-000000000001",
+      createdAt: "2026-01-01T12:00:00Z",
+      updatedAt: "2026-01-01T12:02:00Z",
+      gitCommit: null,
+      totals: {
+        inputTokens: 1240,
+        cachedInputTokens: 800,
+        outputTokens: 96,
+        reasoningOutputTokens: null,
+      },
+      groups: [
+        {
+          turn: 1,
+          operationType: "read",
+          description: "Read project configuration and command definitions",
+          inputTokens: 1240,
+          cachedInputTokens: 800,
+          outputTokens: 96,
+          reasoningOutputTokens: null,
+          operations: [
+            { type: "read", description: "Read two project files" },
+          ],
+        },
+      ],
+    },
+  ],
+}
+```
+

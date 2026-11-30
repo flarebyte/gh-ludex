@@ -1,0 +1,23 @@
+id,status,description,concept
+cli.extension,agreed,Implement a Go GitHub CLI extension invoked as gh ludex.,cli
+cli.commands,agreed,Plan for two initial subcommands. The first examines retrospective token use.,cli
+cli.json,agreed,Use JSON as the default output for token history.,cli
+cli.tokens,proposed,Expose token history as gh ludex tokens with table or chart as explicit alternate formats.,cli
+cli.schema,proposed,"The JSON envelope includes schemaVersion and sessions. Sessions include IDs, timestamps, totals and ordered operation groups. Keep token counts as integers or null for unavailable values. Write diagnostics to stderr.",cli
+sessions.project,agreed,Identify the latest Codex CLI session in the current project and up to nine preceding sessions.,sessions
+sessions.checkout,proposed,"Use the canonical nearest Git checkout root at invocation and at the session working directory. Include subdirectories of that checkout and keep linked worktrees, nested repositories and independent clones distinct.",sessions
+sessions.discovery,proposed,"Use local Codex App Server thread/list for discovery. Its cwd filter is exact. Page through eligible sources newest first and filter matches by checkout before applying the limit. Deduplicate by thread ID.",sessions
+sessions.recency,proposed,Rank sessions by most recent recorded activity using updatedAt so resumed work can move an existing session forward. Keep ties deterministic by ID and examine all candidates tied at the cutoff.,sessions
+sessions.history,proposed,Use the selected thread IDs to read locally persisted Codex JSONL through a version-aware reader. A session with unavailable usage can still appear with unknown counts.,sessions
+tokens.history,agreed,Show input and output token usage over time so users can study changes as the codebase grows. Historical repository size may be unavailable.,tokens.history
+tokens.operations,agreed,"Provide ordered objects with input and output tokens, a concise human-readable description and an operation type based on Codex JSONL. Condense verbose events into high-level operations such as reads, internal tool calls and writes.",tokens.attribution
+tokens.counters,observed,Codex JSONL token_count events expose info.last_token_usage and cumulative info.total_token_usage. Usage includes cached_input_tokens and reasoning_output_tokens where recorded.,tokens.attribution
+tokens.calls,observed,Codex JSONL uses call_id to correlate tool calls with results and records task boundaries.,tokens.attribution
+tokens.attribution,proposed,Attribute token counts once per observed model request group when the evidence supports that boundary. Nested operation summaries are descriptive and carry no allocated share of request usage.,tokens.attribution
+tokens.grouping,proposed,"Pair calls and results by call_id within the session. Merge adjacent operations of the same kind within an attributable group. Use deterministic descriptions and preserve ambiguous run_command entries as unknown commands.",tokens.attribution
+tokens.dedup,proposed,"Use last_token_usage with the cumulative snapshot to recognize new usage. Deduplicate repeated snapshots. Derive a delta only from comparable, monotonic cumulative counters and keep ambiguous counts unknown.",tokens.attribution
+tokens.cached,proposed,Report cached input as a subset of total input and reasoning output as a subset of total output where recorded. Never add these subsets again to the parent counts.,tokens.attribution
+tokens.totals,proposed,"Show per-turn input and output and session totals separately. Keep a recorded session total when some usage cannot be attributed to groups, and preserve nulls for unknown values.",tokens.history
+tokens.checkout-size,proposed,"Retain the Git commit ID when recorded as evidence for future historical size reconstruction. Historical size is unknown when the relevant snapshot or measurement is unavailable, and current checkout size cannot stand in for it.",tokens.history
+cli.chart,proposed,"Render separate compact charts for average input and output tokens per turn. Plot one point for each session in oldest-first session order with session ordinal on the horizontal axis. Divide each session total by its recorded turn count when both are complete and the count is positive. Use a gap when the average is unavailable.",cli
+cli.chart-dependency,reviewed,"Go asciigraph v0.10.0 received a PASS in a direct-only Pulse review with zero advisories and flags and no dependencies. It is a candidate for terminal charting.",cli

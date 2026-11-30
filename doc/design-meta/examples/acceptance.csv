@@ -1,0 +1,9 @@
+id,scenario,expected,concept
+sessions.isolation,"History contains sessions in the checkout root, child paths, a nested repository and an unrelated checkout.","Only sessions in the current checkout qualify, including ordinary child paths.",sessions
+sessions.pagination,The newest page contains fewer than ten matching sessions but later pages contain more.,Continue paging until the latest ten unique matches are known or eligible history is exhausted.,sessions
+sessions.recency,An older session is resumed and its recorded activity later exceeds a newer session's timestamp.,The older session moves ahead and appears once.,sessions
+sessions.sparse,The project has no stored sessions or fewer than ten.,Return an empty result or only the recorded matches.,sessions
+tokens.counting,A usage snapshot repeats and a subsequent model request has a larger cumulative total.,Count the new usage once and preserve the input and output breakdown.,tokens.attribution
+tokens.calls,A model request reads several files and a tool result arrives separately from its call.,Pair each result with its call and group adjacent reads without charging the request multiple times.,tokens.attribution
+tokens.missing,The selected session has incomplete counters and lacks a historical Git snapshot.,Preserve missing values as unknown and show the known observations.,tokens.history
+cli.charts,Three selected sessions have complete usage and turn counts for two of them.,Each chart has two average points and a gap at the missing session position.,cli

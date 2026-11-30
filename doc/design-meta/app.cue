@@ -1,0 +1,105 @@
+package flyb
+
+source: "gh-ludex"
+name:   "gh-ludex"
+modules: ["cli", "sessions", "tokens"]
+
+reports: [{
+	title:       "gh ludex Design"
+	filepath:    "../design/gh-ludex.md"
+	description: "Current specification for the Codex CLI session telemetry extension."
+	sections: [{
+		title: "Behavior and open questions"
+		sections: [{
+			title: "Introduction"
+			notes: ["ludex.overview"]
+		}, {
+			title: "Specification"
+			notes: ["ludex.spec"]
+		}, {
+			title: "Unresolved decisions"
+			notes: ["ludex.questions"]
+		}]
+	}, {
+		title: "Verification and examples"
+		sections: [{
+			title: "Token report"
+			notes: ["ludex.example"]
+		}, {
+			title: "Acceptance scenarios"
+			notes: ["ludex.acceptance"]
+		}, {
+			title: "Concept registry"
+			notes: ["ludex.concepts"]
+		}]
+	}]
+}]
+
+notes: [
+	{
+		name:      "ludex.acceptance"
+		title:     "Acceptance Scenarios"
+		filepath:  "examples/acceptance.csv"
+		arguments: ["format-csv=table"]
+		labels: ["csv"]
+	},
+	{
+		name:      "ludex.concepts"
+		title:     "Concept Registry"
+		filepath:  "examples/concepts.csv"
+		arguments: ["format-csv=table"]
+		labels: ["concept", "csv"]
+	},
+	{
+		name:     "ludex.example"
+		title:    "Proposed Token Report Example"
+		filepath: "examples/token-report.ts"
+		labels: ["example", "typescript"]
+	},
+	{
+		name:  "ludex.overview"
+		title: "Scope"
+		markdown: """
+			`gh ludex` is a GitHub CLI extension for inspecting locally persisted Codex CLI session telemetry. The first command focuses on input and output token use across recent sessions for the current project. The second command remains open.
+
+			Specification rows distinguish agreed behavior, proposals, observed Codex fields and the chart dependency review. The TypeScript example illustrates the proposed JSON shape for a Go implementation.
+
+			[Codex App Server thread listing](https://learn.chatgpt.com/docs/app-server#list-threads-with-pagination--filters)
+			"""
+		labels: ["overview"]
+	},
+	{
+		name:      "ludex.questions"
+		title:     "Open Questions"
+		filepath:  "examples/open-questions.csv"
+		arguments: ["format-csv=table"]
+		labels: ["csv"]
+	},
+	{
+		name:      "ludex.spec"
+		title:     "Specification"
+		filepath:  "examples/spec.csv"
+		arguments: ["format-csv=table"]
+		labels: ["csv"]
+	},
+]
+
+relationships: [{
+	from:  "ludex.spec"
+	to:    "ludex.acceptance"
+	label: "verified_by"
+}, {
+	from:  "ludex.spec"
+	to:    "ludex.example"
+	label: "illustrated_by"
+}]
+
+argumentRegistry: {
+	version: "1"
+	arguments: [{
+		name:          "format-csv"
+		valueType:     "enum"
+		scopes: ["note"]
+		allowedValues: ["table", "raw"]
+	}]
+}
