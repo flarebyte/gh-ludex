@@ -2,7 +2,7 @@ package flyb
 
 source: "gh-ludex"
 name:   "gh-ludex"
-modules: ["cli", "files", "sessions", "tokens"]
+modules: ["cli", "commands", "files", "sessions", "tokens"]
 
 reports: [{
 	title:       "gh ludex Design"
@@ -34,11 +34,20 @@ reports: [{
 		}, {
 			title: "File activity report"
 			notes: ["ludex.files-example"]
+		}, {
+			title: "Command execution report"
+			notes: ["ludex.commands-example"]
 		}]
 	}]
 }]
 
 notes: [
+	{
+		name:     "ludex.commands-example"
+		title:    "Proposed Command Execution Report Example"
+		filepath: "examples/command-report.ts"
+		labels: ["example", "typescript"]
+	},
 	{
 		name:      "ludex.acceptance"
 		title:     "Acceptance Scenarios"
@@ -69,7 +78,7 @@ notes: [
 		name:  "ludex.overview"
 		title: "Scope"
 		markdown: """
-			`gh ludex` is a GitHub CLI extension for inspecting locally persisted Codex CLI session telemetry. The first command focuses on input and output token use across recent sessions for the current project. The second command reports observed file activity across the same project sessions.
+			`gh ludex` is a GitHub CLI extension for inspecting locally persisted Codex CLI session telemetry. The first command focuses on input and output token use across recent sessions for the current project. The second command reports observed file activity across the same project sessions. The third reports recorded command executions and how much of their output reached the model.
 
 			Specification rows distinguish agreed behavior, proposals, observed Codex fields and the chart dependency review. The TypeScript examples illustrate proposed JSON shapes for a Go implementation.
 
@@ -94,6 +103,10 @@ notes: [
 ]
 
 relationships: [{
+	from:  "ludex.spec"
+	to:    "ludex.commands-example"
+	label: "illustrated_by"
+}, {
 	from:  "ludex.spec"
 	to:    "ludex.acceptance"
 	label: "verified_by"

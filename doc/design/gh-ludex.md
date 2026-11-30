@@ -8,7 +8,7 @@ Current specification for the Codex CLI session telemetry extension.
 
 #### Scope
 
-`gh ludex` is a GitHub CLI extension for inspecting locally persisted Codex CLI session telemetry. The first command focuses on input and output token use across recent sessions for the current project. The second command reports observed file activity across the same project sessions.
+`gh ludex` is a GitHub CLI extension for inspecting locally persisted Codex CLI session telemetry. The first command focuses on input and output token use across recent sessions for the current project. The second command reports observed file activity across the same project sessions. The third reports recorded command executions and how much of their output reached the model.
 
 Specification rows distinguish agreed behavior, proposals, observed Codex fields and the chart dependency review. The TypeScript examples illustrate proposed JSON shapes for a Go implementation.
 
@@ -21,7 +21,7 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | concept | description | id | status |
 | --- | --- | --- | --- |
 | cli | Implement a Go GitHub CLI extension invoked as gh ludex. | cli.extension | agreed |
-| cli | Provide two initial subcommands. The first examines retrospective token use and the second reports observed file activity. | cli.commands | agreed |
+| cli | Provide three subcommands for token history, file activity and command execution. | cli.commands | agreed |
 | cli | Use JSON as the default output for token history. | cli.json | agreed |
 | cli | Expose token history as gh ludex tokens with table or chart as explicit alternate formats. | cli.tokens | proposed |
 | cli | The JSON envelope includes schemaVersion and sessions. Sessions include IDs, timestamps, totals and ordered operation groups. Keep token counts as integers or null for unavailable values. Write diagnostics to stderr. | cli.schema | proposed |
@@ -49,6 +49,13 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | files | Resolve a recorded file path against the operation's effective working directory when known. Report paths inside the project relative to its root, and paths outside the project as absolute paths. | files.paths | agreed |
 | files | Report unresolved operations separately from per-file counts and describe the limits of the recorded evidence. Leave unattributed activity out of per-file counts, and exclude failed edits from edit counts. | files.observability | agreed |
 | files | Report sizeBytes as the byte size of the current regular file when it can be obtained at invocation. An empty file has size 0. Use null if the file is missing, is not regular or its size cannot be obtained. The size describes the file at invocation. | files.size | agreed |
+| commands | Expose gh ludex commands with JSON output by default. Use the shared selection of up to 10 project sessions and include recorded descendant thread executions where available. | commands.scope | agreed |
+| commands | Emit one row per recorded shell or script execution, including its recorded command text, session ID and executing thread ID. Include agent role, working directory and outcome when recorded. Preserve repeated executions and pair calls with results by ID within each thread. | commands.entries | agreed |
+| commands | Report outputBytes for the complete command output when its size is known, and modelOutputBytes for the retained command output in the model-facing tool result. Measure UTF-8 bytes and exclude tool metadata and truncation notices from both counts. | commands.bytes | agreed |
+| commands | Report modelOutputTokensEstimate for the retained command output using a tokenizer applicable to the recorded model. Identify the tokenizer used. Leave the estimate null when the text or tokenizer is unavailable. Request-level usage counters cannot identify exact command-output token counts. | commands.tokens | agreed |
+| commands | Report truncated as true or false when the record establishes whether output was omitted, and null when evidence is insufficient. Calculate retainedPercent as 100 times modelOutputBytes divided by outputBytes when both are known and outputBytes is positive. Use null otherwise. | commands.truncation | agreed |
+| commands | Keep known fields when output or descendant history is missing. Preserve zero for known empty output, use null for unavailable measurements and never reconstruct omitted output from a truncation marker. | commands.coverage | agreed |
+| commands | A future token retention percentage can use the same tokenizer for full and retained output when both texts are available. The byte retention percentage measures retained output even when token estimates are unavailable. | commands.token-retention | proposed |
 
 ### Unresolved decisions
 
@@ -83,6 +90,46 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | files | Report one project-relative row with one read and one edit, using the same selected project sessions as the token report. | files.aggregation | An operation reads the same file twice through different relative spellings and a later operation successfully edits it. |
 | files | Keep failed edits out of the edit count, and report the unresolved operation separately without inventing a path. | files.observability | A recorded edit fails and another operation lacks enough information to resolve its target. |
 | files | Report 0 for the empty file and null for the deleted file. Use an absolute path and the current size for the outside file if it can be statted. | files.size | An observed file is now empty, another has been deleted and another remains outside the project. |
+| commands | Report three execution rows with the correct thread IDs and count the repeated result once. | commands.descendants | A parent and two nested subagents run the same command. One result is recorded twice for the same call. |
+| commands | Report truncated as true and retainedPercent as 40. Estimate tokens for the retained output when the tokenizer is available. | commands.retention | Recorded metadata establishes truncation and 400 of 1000 output bytes were retained, excluding the truncation notice. |
+| commands | Keep the retained byte count and report truncated as true. Set outputBytes and retainedPercent to null. | commands.unknown | Only shortened model-facing output and a truncation marker are recorded. |
+| commands | Report both byte counts as 0 and truncated as false. Set retainedPercent to null because the denominator is zero. | commands.empty | The record confirms a completed command with no output and no truncation. |
+
+### Command execution report
+
+#### Proposed Command Execution Report Example
+
+```ts
+export const commandReport = {
+  schemaVersion: 1,
+  commands: [
+    {
+      sessionId: "session-1",
+      threadId: "child-thread-1",
+      agentRole: "testing",
+      command: "go test -v ./...",
+      outputBytes: 1000,
+      modelOutputBytes: 400,
+      modelOutputTokensEstimate: 106,
+      tokenizer: "o200k_base",
+      truncated: true,
+      retainedPercent: 40,
+    },
+    {
+      sessionId: "session-1",
+      threadId: "parent-thread-1",
+      agentRole: null,
+      command: "python3 scripts/check.py",
+      outputBytes: null,
+      modelOutputBytes: 285,
+      modelOutputTokensEstimate: null,
+      tokenizer: null,
+      truncated: true,
+      retainedPercent: null,
+    },
+  ],
+};
+```
 
 ### Concept registry
 
@@ -97,6 +144,7 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | Delegated steps and separate child thread usage | tokens.subagents | tokens |
 | GitHub CLI extension and its output | cli |  |
 | Observed file reads and edits with current file metadata | files |  |
+| Recorded shell executions and command output coverage | commands |  |
 
 ### File activity report
 
