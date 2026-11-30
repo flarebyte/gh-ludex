@@ -1,5 +1,4 @@
 id,question,concept
-cli.second,What should the second subcommand do and what should it be called?,cli
 sessions.exec,Should scripted codex exec sessions be included with interactive Codex CLI sessions?,sessions
 sessions.archive,Should archived sessions count toward the recent-session limit?,sessions
 sessions.non-git,Should invocation outside Git use the exact working directory or require a Git checkout?,sessions

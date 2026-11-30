@@ -1,6 +1,6 @@
 id,status,description,concept
 cli.extension,agreed,Implement a Go GitHub CLI extension invoked as gh ludex.,cli
-cli.commands,agreed,Plan for two initial subcommands. The first examines retrospective token use.,cli
+cli.commands,agreed,Provide two initial subcommands. The first examines retrospective token use and the second reports observed file activity.,cli
 cli.json,agreed,Use JSON as the default output for token history.,cli
 cli.tokens,proposed,Expose token history as gh ludex tokens with table or chart as explicit alternate formats.,cli
 cli.schema,proposed,"The JSON envelope includes schemaVersion and sessions. Sessions include IDs, timestamps, totals and ordered operation groups. Keep token counts as integers or null for unavailable values. Write diagnostics to stderr.",cli
@@ -23,3 +23,8 @@ tokens.totals,proposed,"Show per-turn input and output and session totals separa
 tokens.checkout-size,proposed,"Retain the Git commit ID when recorded as evidence for future historical size reconstruction. Historical size is unknown when the relevant snapshot or measurement is unavailable, and current checkout size cannot stand in for it.",tokens.history
 cli.chart,proposed,"Render separate compact charts for average input and output tokens per turn. Plot one point for each session in oldest-first session order with session ordinal on the horizontal axis. Divide each session total by its recorded turn count when both are complete and the count is positive. Use a gap when the average is unavailable.",cli
 cli.chart-dependency,reviewed,"Go asciigraph v0.10.0 received a PASS in a direct-only Pulse review with zero advisories and flags and no dependencies. It is a candidate for terminal charting.",cli
+files.command,agreed,Expose file activity as gh ludex files with JSON as the default. Use the same current-project session selection as the token command with the latest session and up to nine preceding sessions.,files
+files.counts,agreed,Aggregate observed reads and successful edits by normalized file path. Count at most once per file and category within an operation.,files
+files.paths,agreed,"Resolve a recorded file path against the operation's effective working directory when known. Report paths inside the project relative to its root, and paths outside the project as absolute paths.",files
+files.observability,agreed,"Report unresolved operations separately from per-file counts and describe the limits of the recorded evidence. Leave unattributed activity out of per-file counts, and exclude failed edits from edit counts.",files
+files.size,agreed,"Report sizeBytes as the byte size of the current regular file when it can be obtained at invocation. An empty file has size 0. Use null if the file is missing, is not regular or its size cannot be obtained. The size describes the file at invocation.",files

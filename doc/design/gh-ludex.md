@@ -8,9 +8,9 @@ Current specification for the Codex CLI session telemetry extension.
 
 #### Scope
 
-`gh ludex` is a GitHub CLI extension for inspecting locally persisted Codex CLI session telemetry. The first command focuses on input and output token use across recent sessions for the current project. The second command remains open.
+`gh ludex` is a GitHub CLI extension for inspecting locally persisted Codex CLI session telemetry. The first command focuses on input and output token use across recent sessions for the current project. The second command reports observed file activity across the same project sessions.
 
-Specification rows distinguish agreed behavior, proposals, observed Codex fields and the chart dependency review. The TypeScript example illustrates the proposed JSON shape for a Go implementation.
+Specification rows distinguish agreed behavior, proposals, observed Codex fields and the chart dependency review. The TypeScript examples illustrate proposed JSON shapes for a Go implementation.
 
 [Codex App Server thread listing](https://learn.chatgpt.com/docs/app-server#list-threads-with-pagination--filters)
 
@@ -21,7 +21,7 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | concept | description | id | status |
 | --- | --- | --- | --- |
 | cli | Implement a Go GitHub CLI extension invoked as gh ludex. | cli.extension | agreed |
-| cli | Plan for two initial subcommands. The first examines retrospective token use. | cli.commands | agreed |
+| cli | Provide two initial subcommands. The first examines retrospective token use and the second reports observed file activity. | cli.commands | agreed |
 | cli | Use JSON as the default output for token history. | cli.json | agreed |
 | cli | Expose token history as gh ludex tokens with table or chart as explicit alternate formats. | cli.tokens | proposed |
 | cli | The JSON envelope includes schemaVersion and sessions. Sessions include IDs, timestamps, totals and ordered operation groups. Keep token counts as integers or null for unavailable values. Write diagnostics to stderr. | cli.schema | proposed |
@@ -44,6 +44,11 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | tokens.history | Retain the Git commit ID when recorded as evidence for future historical size reconstruction. Historical size is unknown when the relevant snapshot or measurement is unavailable, and current checkout size cannot stand in for it. | tokens.checkout-size | proposed |
 | cli | Render separate compact charts for average input and output tokens per turn. Plot one point for each session in oldest-first session order with session ordinal on the horizontal axis. Divide each session total by its recorded turn count when both are complete and the count is positive. Use a gap when the average is unavailable. | cli.chart | proposed |
 | cli | Go asciigraph v0.10.0 received a PASS in a direct-only Pulse review with zero advisories and flags and no dependencies. It is a candidate for terminal charting. | cli.chart-dependency | reviewed |
+| files | Expose file activity as gh ludex files with JSON as the default. Use the same current-project session selection as the token command with the latest session and up to nine preceding sessions. | files.command | agreed |
+| files | Aggregate observed reads and successful edits by normalized file path. Count at most once per file and category within an operation. | files.counts | agreed |
+| files | Resolve a recorded file path against the operation's effective working directory when known. Report paths inside the project relative to its root, and paths outside the project as absolute paths. | files.paths | agreed |
+| files | Report unresolved operations separately from per-file counts and describe the limits of the recorded evidence. Leave unattributed activity out of per-file counts, and exclude failed edits from edit counts. | files.observability | agreed |
+| files | Report sizeBytes as the byte size of the current regular file when it can be obtained at invocation. An empty file has size 0. Use null if the file is missing, is not regular or its size cannot be obtained. The size describes the file at invocation. | files.size | agreed |
 
 ### Unresolved decisions
 
@@ -51,7 +56,6 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 
 | concept | id | question |
 | --- | --- | --- |
-| cli | cli.second | What should the second subcommand do and what should it be called? |
 | sessions | sessions.exec | Should scripted codex exec sessions be included with interactive Codex CLI sessions? |
 | sessions | sessions.archive | Should archived sessions count toward the recent-session limit? |
 | sessions | sessions.non-git | Should invocation outside Git use the exact working directory or require a Git checkout? |
@@ -76,6 +80,9 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | cli | Each chart has two average points and a gap at the missing session position. | cli.charts | Three selected sessions have complete usage and turn counts for two of them. |
 | tokens.subagents | Show the delegation and result in order, preserve the recorded role and ID, and report each thread's counters once under its own scope. | tokens.subagent-usage | A parent spawns a child thread with a recorded role and ID, receives a distinct result and both threads have usage counters. |
 | tokens.subagents | Show the delegation with unknown child token counts and keep the parent's observed usage. | tokens.subagent-missing | A parent delegates a task and no child usage is available. |
+| files | Report one project-relative row with one read and one edit, using the same selected project sessions as the token report. | files.aggregation | An operation reads the same file twice through different relative spellings and a later operation successfully edits it. |
+| files | Keep failed edits out of the edit count, and report the unresolved operation separately without inventing a path. | files.observability | A recorded edit fails and another operation lacks enough information to resolve its target. |
+| files | Report 0 for the empty file and null for the deleted file. Use an absolute path and the current size for the outside file if it can be statted. | files.size | An observed file is now empty, another has been deleted and another remains outside the project. |
 
 ### Concept registry
 
@@ -89,6 +96,33 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | Session trends and historical codebase context | tokens.history | tokens |
 | Delegated steps and separate child thread usage | tokens.subagents | tokens |
 | GitHub CLI extension and its output | cli |  |
+| Observed file reads and edits with current file metadata | files |  |
+
+### File activity report
+
+#### Proposed File Activity Report Example
+
+```ts
+export const fileReport = {
+  schemaVersion: 1,
+  sessionIds: ["00000000-0000-4000-8000-000000000001"],
+  files: [
+    { path: "cmd/ludex/main.go", readCount: 2, editCount: 1, sizeBytes: 1840 },
+    { path: "testdata/empty.txt", readCount: 1, editCount: 0, sizeBytes: 0 },
+    { path: "/tmp/ludex-review.txt", readCount: 1, editCount: 0, sizeBytes: null },
+  ],
+  unresolvedOperations: [
+    {
+      sessionId: "00000000-0000-4000-8000-000000000001",
+      description: "Recorded shell operation has no reliably identifiable file path",
+    },
+  ],
+  limitations: [
+    "Counts cover file activity identifiable in the selected Codex session logs.",
+    "File sizes were measured at invocation.",
+  ],
+}
+```
 
 ### Token report
 

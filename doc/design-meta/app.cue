@@ -2,7 +2,7 @@ package flyb
 
 source: "gh-ludex"
 name:   "gh-ludex"
-modules: ["cli", "sessions", "tokens"]
+modules: ["cli", "files", "sessions", "tokens"]
 
 reports: [{
 	title:       "gh ludex Design"
@@ -31,6 +31,9 @@ reports: [{
 		}, {
 			title: "Concept registry"
 			notes: ["ludex.concepts"]
+		}, {
+			title: "File activity report"
+			notes: ["ludex.files-example"]
 		}]
 	}]
 }]
@@ -57,12 +60,18 @@ notes: [
 		labels: ["example", "typescript"]
 	},
 	{
+		name:     "ludex.files-example"
+		title:    "Proposed File Activity Report Example"
+		filepath: "examples/file-report.ts"
+		labels: ["example", "typescript"]
+	},
+	{
 		name:  "ludex.overview"
 		title: "Scope"
 		markdown: """
-			`gh ludex` is a GitHub CLI extension for inspecting locally persisted Codex CLI session telemetry. The first command focuses on input and output token use across recent sessions for the current project. The second command remains open.
+			`gh ludex` is a GitHub CLI extension for inspecting locally persisted Codex CLI session telemetry. The first command focuses on input and output token use across recent sessions for the current project. The second command reports observed file activity across the same project sessions.
 
-			Specification rows distinguish agreed behavior, proposals, observed Codex fields and the chart dependency review. The TypeScript example illustrates the proposed JSON shape for a Go implementation.
+			Specification rows distinguish agreed behavior, proposals, observed Codex fields and the chart dependency review. The TypeScript examples illustrate proposed JSON shapes for a Go implementation.
 
 			[Codex App Server thread listing](https://learn.chatgpt.com/docs/app-server#list-threads-with-pagination--filters)
 			"""
@@ -91,6 +100,10 @@ relationships: [{
 }, {
 	from:  "ludex.spec"
 	to:    "ludex.example"
+	label: "illustrated_by"
+}, {
+	from:  "ludex.spec"
+	to:    "ludex.files-example"
 	label: "illustrated_by"
 }]
 
