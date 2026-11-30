@@ -23,6 +23,23 @@ export const tokenReport = {
           reasoningOutputTokens: null,
           operations: [
             { type: "read", description: "Read two project files" },
+            {
+              type: "subagent",
+              description: "Review the command structure",
+              role: "explorer",
+              childThreadId: "00000000-0000-4000-8000-000000000002",
+              childUsage: {
+                inputTokens: 360,
+                cachedInputTokens: null,
+                outputTokens: 42,
+                reasoningOutputTokens: null,
+              },
+            },
+            {
+              type: "subagent_result",
+              description: "Received the command structure review",
+              childThreadId: "00000000-0000-4000-8000-000000000002",
+            },
           ],
         },
       ],

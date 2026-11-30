@@ -7,3 +7,5 @@ tokens.counting,A usage snapshot repeats and a subsequent model request has a la
 tokens.calls,A model request reads several files and a tool result arrives separately from its call.,Pair each result with its call and group adjacent reads without charging the request multiple times.,tokens.attribution
 tokens.missing,The selected session has incomplete counters and lacks a historical Git snapshot.,Preserve missing values as unknown and show the known observations.,tokens.history
 cli.charts,Three selected sessions have complete usage and turn counts for two of them.,Each chart has two average points and a gap at the missing session position.,cli
+tokens.subagent-usage,"A parent spawns a child thread with a recorded role and ID, receives a distinct result and both threads have usage counters.","Show the delegation and result in order, preserve the recorded role and ID, and report each thread's counters once under its own scope.",tokens.subagents
+tokens.subagent-missing,A parent delegates a task and no child usage is available.,Show the delegation with unknown child token counts and keep the parent's observed usage.,tokens.subagents

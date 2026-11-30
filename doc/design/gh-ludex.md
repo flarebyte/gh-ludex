@@ -36,6 +36,8 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | tokens.attribution | Codex JSONL uses call_id to correlate tool calls with results and records task boundaries. | tokens.calls | observed |
 | tokens.attribution | Attribute token counts once per observed model request group when the evidence supports that boundary. Nested operation summaries are descriptive and carry no allocated share of request usage. | tokens.attribution | proposed |
 | tokens.attribution | Pair calls and results by call_id within the session. Merge adjacent operations of the same kind within an attributable group. Use deterministic descriptions and preserve ambiguous run_command entries as unknown commands. | tokens.grouping | proposed |
+| tokens.subagents | Represent a delegated task as an ordered subagent step with a concise description. Include the agent role and child thread ID when recorded. Include a separate result step when a distinct completion or result is recorded and can be linked to the delegation. | tokens.subagent-step | agreed |
+| tokens.subagents | Keep parent request counters and child thread counters separate. Report unknown child counts as null. Count each child thread once across its spawn and result records, and exclude its usage from parent totals. | tokens.subagent-usage | agreed |
 | tokens.attribution | Use last_token_usage with the cumulative snapshot to recognize new usage. Deduplicate repeated snapshots. Derive a delta only from comparable, monotonic cumulative counters and keep ambiguous counts unknown. | tokens.dedup | proposed |
 | tokens.attribution | Report cached input as a subset of total input and reasoning output as a subset of total output where recorded. Never add these subsets again to the parent counts. | tokens.cached | proposed |
 | tokens.history | Show per-turn input and output and session totals separately. Keep a recorded session total when some usage cannot be attributed to groups, and preserve nulls for unknown values. | tokens.totals | proposed |
@@ -72,6 +74,8 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | tokens.attribution | Pair each result with its call and group adjacent reads without charging the request multiple times. | tokens.calls | A model request reads several files and a tool result arrives separately from its call. |
 | tokens.history | Preserve missing values as unknown and show the known observations. | tokens.missing | The selected session has incomplete counters and lacks a historical Git snapshot. |
 | cli | Each chart has two average points and a gap at the missing session position. | cli.charts | Three selected sessions have complete usage and turn counts for two of them. |
+| tokens.subagents | Show the delegation and result in order, preserve the recorded role and ID, and report each thread's counters once under its own scope. | tokens.subagent-usage | A parent spawns a child thread with a recorded role and ID, receives a distinct result and both threads have usage counters. |
+| tokens.subagents | Show the delegation with unknown child token counts and keep the parent's observed usage. | tokens.subagent-missing | A parent delegates a task and no child usage is available. |
 
 ### Concept registry
 
@@ -83,6 +87,7 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | Retrospective token reporting | tokens |  |
 | Usage counters and operation grouping | tokens.attribution | tokens |
 | Session trends and historical codebase context | tokens.history | tokens |
+| Delegated steps and separate child thread usage | tokens.subagents | tokens |
 | GitHub CLI extension and its output | cli |  |
 
 ### Token report
@@ -115,6 +120,23 @@ export const tokenReport = {
           reasoningOutputTokens: null,
           operations: [
             { type: "read", description: "Read two project files" },
+            {
+              type: "subagent",
+              description: "Review the command structure",
+              role: "explorer",
+              childThreadId: "00000000-0000-4000-8000-000000000002",
+              childUsage: {
+                inputTokens: 360,
+                cachedInputTokens: null,
+                outputTokens: 42,
+                reasoningOutputTokens: null,
+              },
+            },
+            {
+              type: "subagent_result",
+              description: "Received the command structure review",
+              childThreadId: "00000000-0000-4000-8000-000000000002",
+            },
           ],
         },
       ],
