@@ -39,6 +39,7 @@ export interface TokenRow {
 }
 
 export interface TokenReport extends SessionReport {
+  currentCodebaseSizeBytes: number | null;
   rows: TokenRow[];
 }
 

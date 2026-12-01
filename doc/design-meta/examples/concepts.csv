@@ -2,7 +2,7 @@ id,description,parent
 sessions,Local Codex session discovery and project selection,
 tokens,Retrospective token reporting,
 tokens.attribution,Usage counters and operation grouping,tokens
-tokens.history,Session trends and historical codebase context,tokens
+tokens.history,Session trends and current codebase context,tokens
 tokens.subagents,Delegated steps and separate child thread usage,tokens
 cli,GitHub CLI extension and its output,
 files,Observed file reads and edits with current file metadata,
