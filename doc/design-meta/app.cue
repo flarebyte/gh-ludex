@@ -9,16 +9,14 @@ reports: [{
 	filepath:    "../design/gh-ludex.md"
 	description: "Current specification for the Codex CLI session telemetry extension."
 	sections: [{
-		title: "Behavior and open questions"
+		title: "Behavior and responsibilities"
 		sections: [{
 			title: "Introduction"
 			notes: ["ludex.overview"]
 		}, {
 			title: "Specification"
 			notes: ["ludex.spec"]
-		}, {
-			title: "Unresolved decisions"
-			notes: ["ludex.questions"]
+
 		}, {
 			title: "Functional responsibilities"
 			notes: ["ludex.responsibilities"]
@@ -124,13 +122,6 @@ notes: [
 			[Codex App Server thread listing](https://learn.chatgpt.com/docs/app-server#list-threads-with-pagination--filters)
 			"""
 		labels: ["overview"]
-	},
-	{
-		name:      "ludex.questions"
-		title:     "Open Questions"
-		filepath:  "examples/open-questions.csv"
-		arguments: ["format-csv=table"]
-		labels: ["csv"]
 	},
 	{
 		name:      "ludex.spec"
