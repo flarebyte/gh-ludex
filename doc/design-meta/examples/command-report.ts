@@ -12,8 +12,8 @@ export const commandReport: CommandReport = {
   },
   commands: [
     {
-      threadId: "child-thread-1",
-      agentRole: "testing",
+      threadId: "thread-2",
+      agentRole: "explorer",
       command: "go test -v ./...",
       outputBytes: 1000,
       modelOutputBytes: 400,
@@ -23,7 +23,7 @@ export const commandReport: CommandReport = {
       retainedPercent: 40,
     },
     {
-      threadId: "parent-thread-1",
+      threadId: "thread-1",
       agentRole: null,
       command: "python3 scripts/check.py",
       outputBytes: null,

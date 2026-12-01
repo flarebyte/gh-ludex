@@ -18,7 +18,7 @@ export interface SessionReport {
 export interface TokenRow {
   threadId: string;
   agent: string;
-  turn: number;
+  turn: number | null;
   timestamp: string | null;
   durationMs: number | null;
   type: string;
@@ -26,6 +26,7 @@ export interface TokenRow {
   inputTokens: number | null;
   cachedInputTokens: number | null;
   outputTokens: number | null;
+  reasoningOutputTokens: number | null;
 }
 
 export interface TokenReport extends SessionReport {
