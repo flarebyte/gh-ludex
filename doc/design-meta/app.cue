@@ -19,6 +19,12 @@ reports: [{
 		}, {
 			title: "Unresolved decisions"
 			notes: ["ludex.questions"]
+		}, {
+			title: "Functional responsibilities"
+			notes: ["ludex.responsibilities"]
+		}, {
+			title: "Responsibility analysis"
+			notes: ["ludex.responsibility-findings"]
 		}]
 	}, {
 		title: "Verification and examples"
@@ -45,6 +51,20 @@ reports: [{
 }]
 
 notes: [
+	{
+		name:      "ludex.responsibility-findings"
+		title:     "Overlaps, Dependencies and Gaps"
+		filepath:  "examples/responsibility-findings.csv"
+		arguments: ["format-csv=table"]
+		labels: ["csv"]
+	},
+	{
+		name:      "ludex.responsibilities"
+		title:     "Functional Responsibilities"
+		filepath:  "examples/responsibilities.csv"
+		arguments: ["format-csv=table"]
+		labels: ["csv"]
+	},
 	{
 		name:     "ludex.report-types"
 		title:    "Shared Report Types"
