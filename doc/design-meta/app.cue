@@ -29,6 +29,9 @@ reports: [{
 	}, {
 		title: "Verification and examples"
 		sections: [{
+			title: "CLI command and flag examples"
+			notes: ["ludex.cli-examples"]
+		}, {
 			title: "Report schemas"
 			notes: ["ludex.report-types"]
 		}, {
@@ -51,6 +54,13 @@ reports: [{
 }]
 
 notes: [
+	{
+		name:      "ludex.cli-examples"
+		title:     "CLI Command and Flag Examples"
+		filepath:  "examples/cli-examples.csv"
+		arguments: ["format-csv=table"]
+		labels: ["csv", "example"]
+	},
 	{
 		name:      "ludex.responsibility-findings"
 		title:     "Overlaps, Dependencies and Gaps"

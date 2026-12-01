@@ -1,0 +1,14 @@
+id,invocation,flag_behavior,expected_result,spec_status,spec_refs,concept
+root-help,gh ludex --help,--help takes no value.,Show available subcommands and usage. Exit 0 without Codex or session data.,agreed,cli.help,cli
+tokens-latest,gh ludex tokens --session 0,--session is required for reports. Valid offsets are 0 through -9 when available.,Show token activity for the latest project session as JSON.,agreed,cli.tokens cli.json,tokens
+tokens-table,gh ludex tokens --session -1 --format table,"--format is optional for tokens. Proposed values are json (default), table and chart.",Show the previous session as a terminal table.,proposed,cli.tokens cli.chart,tokens
+tokens-chart,gh ludex tokens --session 0 --format chart,--format chart selects the token chart.,Show input and output tokens by turn for the latest session.,proposed,cli.tokens cli.chart,tokens
+files-previous,gh ludex files --session -1,Use the shared report offset.,Show recorded file activity and current file sizes for the previous session as JSON.,agreed,cli.tokens files.command files.size,files
+commands-latest,gh ludex commands --session 0,Use the shared report offset.,Show recorded executions and output measurements for the latest session as JSON.,agreed,cli.tokens commands.scope commands.bytes,commands
+audit,gh ludex audit,No session offset is needed.,Check local Codex and readable project history. Proposed output is JSON with exit 0 when ready and 1 otherwise.,proposed output and exit,cli.audit cli.audit-output cli.audit-exit,cli.audit
+tokens-help,gh ludex tokens --help,Help bypasses the required session flag.,Show token report usage and explain offsets 0 and -1.,agreed,cli.help cli.tokens,tokens
+files-help,gh ludex files --help,Help bypasses the required session flag.,Show file report usage and explain offsets 0 and -1.,agreed,cli.help files.command,files
+commands-help,gh ludex commands --help,Help bypasses the required session flag.,Show command report usage and explain offsets 0 and -1.,agreed,cli.help commands.scope,commands
+audit-help,gh ludex audit --help,--help takes no value.,Show audit usage without checking Codex or history.,agreed,cli.help cli.audit,cli.audit
+missing-session,gh ludex files,The required --session flag is missing.,Report an argument error and exit nonzero.,agreed,cli.tokens files.command,files
+invalid-session,gh ludex commands --session -10,The offset falls outside the recent ten-session window.,Report an argument error and exit nonzero.,agreed,cli.tokens commands.scope,commands

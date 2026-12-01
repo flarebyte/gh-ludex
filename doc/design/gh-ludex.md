@@ -82,7 +82,7 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | tokens.attribution | Report cached input as a subset of total input and reasoning output as a subset of total output where recorded. Never add these subsets again to the parent counts. | tokens.cached | proposed |
 | tokens.history | Derive per-turn and session summaries from attributable usage without counting the same counters twice. When a recorded thread total is available but its usage cannot be fully attributed, emit a session_total row for that thread in place of its per-group token counts. Keep descriptive rows and leave their counters null in that case. | tokens.totals | proposed |
 | tokens.history | Retain the Git commit ID in session metadata when recorded for future historical size reconstruction. Historical size is unknown when the relevant snapshot or measurement is unavailable. | tokens.checkout-size | proposed |
-| cli | Offer table and chart as explicit alternate formats for the selected session. Plot separate compact input and output charts in turn order. Use a gap when a turn total is unavailable. | cli.chart | proposed |
+| cli | For tokens only, offer --format json (default), --format table and --format chart for the selected session. Plot separate compact input and output charts in turn order. Use a gap when a turn total is unavailable. | cli.chart | proposed |
 | cli | Go asciigraph v0.10.0 received a PASS in a direct-only Pulse review with zero advisories and flags and no dependencies. It is a candidate for terminal charting. | cli.chart-dependency | reviewed |
 | files | Run gh ludex files --session <number> to report file activity for one selected project session. Use JSON by default. | files.command | agreed |
 | files | Aggregate observed reads and successful edits by normalized file path. Count at most once per file and category within an operation. | files.counts | agreed |
@@ -142,11 +142,31 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | commands | Report both byte counts as 0 and truncated as false. Set retainedPercent to null because the denominator is zero. | commands.empty | The record confirms a completed command with no output and no truncation. |
 | cli | For each report command, offset 0 selects the latest session and -1 selects the previous session. Each successful report contains exactly one session. An omitted offset or an offset of 1 or -3 produces a diagnostic and exits nonzero. | cli.session-number | The project has three sessions ranked by most recent activity. |
 | tokens.attribution | Report durationMs as 1500 for the usage row and null for the result row. Preserve the UTC timestamp of each ending event. | tokens.duration | A usage event follows its first associated event by 1500 milliseconds. A separate result event has no duration or matching start. |
-| cli | Print human-readable help and exit 0. Token help explains the required offset. | cli.help | Codex is absent and the caller requests root help or tokens --help. |
+| cli | Print human-readable help and exit 0. Help for all three reports explains the required offset. | cli.help | Codex is absent and the caller requests root or subcommand help. |
 | cli.audit | Report the detected version and a count of two. Exit 0. | cli.audit-ready | Codex is runnable and the project has two readable eligible sessions. |
 | cli.audit | Report the distinct reason and exit 1. Use 0 for a successful lookup with no matches and null when a count cannot be determined. | cli.audit-unavailable | Codex is absent, the history cannot be read, or readable history has no project matches. |
 | sessions | All three reports contain one session object with identical metadata field names and values. Report rows need no repeated session ID. | sessions.metadata | The same session is selected in all three report commands. |
 | sessions | Report the absolute checkout root and durationMs of 120000. If either timestamp is unavailable or the update predates creation, report a null duration. | sessions.metadata-duration | A report runs from a checkout subdirectory and selects a session with creation and update timestamps two minutes apart. |
+
+### CLI command and flag examples
+
+#### CLI Command and Flag Examples
+
+| concept | expected_result | flag_behavior | id | invocation | spec_refs | spec_status |
+| --- | --- | --- | --- | --- | --- | --- |
+| cli | Show available subcommands and usage. Exit 0 without Codex or session data. | --help takes no value. | root-help | gh ludex --help | cli.help | agreed |
+| tokens | Show token activity for the latest project session as JSON. | --session is required for reports. Valid offsets are 0 through -9 when available. | tokens-latest | gh ludex tokens --session 0 | cli.tokens cli.json | agreed |
+| tokens | Show the previous session as a terminal table. | --format is optional for tokens. Proposed values are json (default), table and chart. | tokens-table | gh ludex tokens --session -1 --format table | cli.tokens cli.chart | proposed |
+| tokens | Show input and output tokens by turn for the latest session. | --format chart selects the token chart. | tokens-chart | gh ludex tokens --session 0 --format chart | cli.tokens cli.chart | proposed |
+| files | Show recorded file activity and current file sizes for the previous session as JSON. | Use the shared report offset. | files-previous | gh ludex files --session -1 | cli.tokens files.command files.size | agreed |
+| commands | Show recorded executions and output measurements for the latest session as JSON. | Use the shared report offset. | commands-latest | gh ludex commands --session 0 | cli.tokens commands.scope commands.bytes | agreed |
+| cli.audit | Check local Codex and readable project history. Proposed output is JSON with exit 0 when ready and 1 otherwise. | No session offset is needed. | audit | gh ludex audit | cli.audit cli.audit-output cli.audit-exit | proposed output and exit |
+| tokens | Show token report usage and explain offsets 0 and -1. | Help bypasses the required session flag. | tokens-help | gh ludex tokens --help | cli.help cli.tokens | agreed |
+| files | Show file report usage and explain offsets 0 and -1. | Help bypasses the required session flag. | files-help | gh ludex files --help | cli.help files.command | agreed |
+| commands | Show command report usage and explain offsets 0 and -1. | Help bypasses the required session flag. | commands-help | gh ludex commands --help | cli.help commands.scope | agreed |
+| cli.audit | Show audit usage without checking Codex or history. | --help takes no value. | audit-help | gh ludex audit --help | cli.help cli.audit | agreed |
+| files | Report an argument error and exit nonzero. | The required --session flag is missing. | missing-session | gh ludex files | cli.tokens files.command | agreed |
+| commands | Report an argument error and exit nonzero. | The offset falls outside the recent ten-session window. | invalid-session | gh ludex commands --session -10 | cli.tokens commands.scope | agreed |
 
 ### Command execution report
 
