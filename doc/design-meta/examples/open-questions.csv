@@ -1,10 +1,2 @@
-id,question,concept
-sessions.exec,Should scripted codex exec sessions be included with interactive Codex CLI sessions?,sessions
-sessions.archive,Should archived sessions count toward the recent-session limit?,sessions
-sessions.non-git,Should invocation outside Git use the exact working directory or require a Git checkout?,sessions
-sessions.compatibility,Which Codex versions and JSONL layouts are supported?,sessions
-tokens.size,Which codebase size metric and source snapshot should historical comparisons use when a commit is available?,tokens.history
-sessions.unreadable,Does an indexed root with unreadable history retain its position and what does a report return if that root is selected?,sessions
-files.descendants,Do observed descendant thread file accesses contribute to the selected session file report?,files
-tokens.turns,How should child thread turns align with root turns for per-turn charts?,tokens.history
-sessions.unindexed,Which read-only fallback if any should cover sessions missing from the Codex index?,sessions
+id,question,concept,myview
+tokens.size,"Should a future report measure the recorded commit by tracked file count, source lines, or tracked bytes? The current checkout may differ from the historical snapshot.",tokens.history, please clarify

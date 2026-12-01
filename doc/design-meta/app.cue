@@ -117,7 +117,7 @@ notes: [
 		name:  "ludex.overview"
 		title: "Scope"
 		markdown: """
-			`gh ludex` is a GitHub CLI extension for inspecting locally persisted Codex CLI session telemetry. The first command reports input and output token use for one selected recent project session. The second reports observed file activity. The third reports recorded command executions and how much of their output reached the model. Each report covers one selected recent project session. The audit command checks local Codex and project session availability.
+			`gh ludex` is a GitHub CLI extension for inspecting locally persisted Codex CLI session telemetry. The first command reports input and output token use for one selected recent project session. The second reports observed file activity. The third reports recorded command executions and how much of their output reached the model. Each report covers one selected recent project session. The audit command checks local Codex and project session availability. Reports preserve usable observations and show warnings in their output when history is incomplete.
 
 			Specification rows distinguish agreed behavior, proposals, observed Codex fields and the chart dependency review. The TypeScript examples illustrate proposed JSON shapes for a Go implementation.
 

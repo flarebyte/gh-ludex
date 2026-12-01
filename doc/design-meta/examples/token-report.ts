@@ -2,6 +2,7 @@ import type { TokenReport } from "./report-types";
 
 export const tokenReport: TokenReport = {
   schemaVersion: 1,
+  warnings: [],
   session: {
     id: "session-1",
     createdAt: "2026-01-01T12:00:00Z",

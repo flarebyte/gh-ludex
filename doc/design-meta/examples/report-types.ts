@@ -5,7 +5,7 @@ export interface SessionMetadata {
   updatedAt: string | null;
   // Elapsed span between createdAt and updatedAt, including idle time.
   durationMs: number | null;
-  // Absolute root of the checkout used to select the session.
+  // Absolute checkout root, or the invocation directory outside Git.
   projectRoot: string;
   gitCommit: string | null;
 }
@@ -13,6 +13,15 @@ export interface SessionMetadata {
 export interface SessionReport {
   schemaVersion: 1;
   session: SessionMetadata;
+  warnings: string[];
+}
+
+export interface SessionDiscoveryError {
+  schemaVersion: 1;
+  error: {
+    code: "session_discovery_failed" | "session_offset_unavailable";
+    message: string;
+  };
 }
 
 export interface TokenRow {

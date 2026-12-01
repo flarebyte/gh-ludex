@@ -2,6 +2,7 @@ import type { CommandReport } from "./report-types";
 
 export const commandReport: CommandReport = {
   schemaVersion: 1,
+  warnings: ["Full output was unavailable for one recorded command."],
   session: {
     id: "session-1",
     createdAt: "2026-01-01T12:00:00Z",
