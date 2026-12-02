@@ -1,0 +1,11 @@
+locator: internal/session/appserver_test.go
+meta:
+  function_list:
+    - TestVersionDeadlineWithInheritedStdout
+  import_files_list:
+    - context
+    - os
+    - path/filepath
+    - testing
+    - time
+  language: go

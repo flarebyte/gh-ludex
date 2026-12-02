@@ -1,0 +1,19 @@
+locator: internal/session/readability.go
+meta:
+  architecture_notes:
+    - A bounded prefix check confirms session identity without requiring the rest of the rollout to parse.
+  function_list:
+    - HistoryRoot
+    - Readable
+  import_files_list:
+    - bufio
+    - encoding/json
+    - os
+    - path/filepath
+    - strings
+    - syscall
+  language: go
+  purpose: Verify that an indexed rollout starts with readable metadata for its session.
+  responsibilities:
+    - Resolve the configured Codex home.
+    - Check that the indexed path resolves to a regular file inside the active sessions directory.

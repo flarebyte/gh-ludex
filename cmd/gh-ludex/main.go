@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+
+	"github.com/flarebyte/gh-ludex/internal/audit"
 )
 
 const rootHelp = `Inspect local Codex CLI sessions for the current project.
@@ -87,6 +89,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 	if name == "tokens" && format != "json" && format != "table" && format != "chart" {
 		fmt.Fprintf(stderr, "gh ludex tokens: invalid --format %q. Use json, table, or chart.\n", format)
 		return 2
+	}
+
+	if name == "audit" {
+		return audit.Run(stdout)
 	}
 
 	fmt.Fprintf(stderr, "gh ludex %s: not implemented yet.\n", name)

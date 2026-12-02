@@ -1,0 +1,53 @@
+package session
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestReadableRequiresMatchingLocalMetadata(t *testing.T) {
+	home := t.TempDir()
+	root := filepath.Join(home, "sessions")
+	if err := os.Mkdir(root, 0700); err != nil {
+		t.Fatal(err)
+	}
+	// Match the canonical home used by the audit, including on macOS.
+	home, err := filepath.EvalSymlinks(home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	write := func(dir, name, data string) string {
+		t.Helper()
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, []byte(data), 0600); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	valid := `{"type":"session_meta","payload":{"id":"root"}}`
+	outside := write(home, "outside.jsonl", valid)
+	alias := filepath.Join(root, "alias.jsonl")
+	if err := os.Symlink(outside, alias); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name string
+		path string
+		want bool
+	}{
+		{"valid prefix with corrupt tail", write(root, "valid.jsonl", valid+"\ncorrupt\n"), true},
+		{"mismatch", write(root, "mismatch.jsonl", strings.Replace(valid, "root", "child", 1)), false},
+		{"oversized", write(root, "large.jsonl", strings.Repeat(" ", 1<<20)+valid), false},
+		{"directory", root, false},
+		{"missing", filepath.Join(root, "missing.jsonl"), false},
+		{"symlink outside sessions", alias, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := Readable(home, Thread{ID: "root", Path: tc.path}); got != tc.want {
+				t.Errorf("Readable = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}

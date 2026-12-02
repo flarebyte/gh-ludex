@@ -1,0 +1,21 @@
+locator: internal/project/scope.go
+meta:
+  architecture_notes:
+    - Distinct worktree roots represent separate projects even when they share Git history.
+  function_list:
+    - Matcher
+    - canonicalDirectory
+    - identify
+  import_files_list:
+    - context
+    - errors
+    - fmt
+    - os
+    - os/exec
+    - path/filepath
+    - strings
+  language: go
+  purpose: Determine whether a session directory belongs to the current Git checkout.
+  responsibilities:
+    - Canonicalize directory paths before comparing worktree roots.
+    - Cache directory membership and match exact directories outside Git.

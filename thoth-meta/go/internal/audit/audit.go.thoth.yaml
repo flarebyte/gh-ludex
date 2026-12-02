@@ -1,0 +1,21 @@
+locator: internal/audit/audit.go
+meta:
+  architecture_notes:
+    - Public audit output uses stable reason and warning codes and omits subprocess diagnostics.
+  function_list:
+    - Run
+    - inspect
+  import_files_list:
+    - context
+    - encoding/json
+    - github.com/flarebyte/gh-ludex/internal/project
+    - github.com/flarebyte/gh-ludex/internal/session
+    - io
+    - os
+    - os/exec
+    - time
+  language: go
+  purpose: Report whether the current checkout has readable Codex session history.
+  responsibilities:
+    - Run the Codex availability check and session discovery under one deadline.
+    - Describe matching and readable sessions in versioned JSON.

@@ -1,0 +1,11 @@
+locator: internal/project/scope_test.go
+meta:
+  function_list:
+    - TestCheckoutScope
+  import_files_list:
+    - context
+    - os
+    - os/exec
+    - path/filepath
+    - testing
+  language: go

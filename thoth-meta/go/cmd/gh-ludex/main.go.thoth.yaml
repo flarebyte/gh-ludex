@@ -1,0 +1,21 @@
+locator: cmd/gh-ludex/main.go
+meta:
+  architecture_notes:
+    - Command parsing accepts injected output streams so it can run independently of process exit.
+  function_list:
+    - hasSessionFlag
+    - main
+    - printCommandHelp
+    - run
+  import_files_list:
+    - errors
+    - flag
+    - fmt
+    - github.com/flarebyte/gh-ludex/internal/audit
+    - io
+    - os
+  language: go
+  purpose: Parse GitHub CLI extension arguments and route supported commands.
+  responsibilities:
+    - Print help and reject invalid invocations before probing Codex.
+    - Route valid audit invocations to the audit package.
