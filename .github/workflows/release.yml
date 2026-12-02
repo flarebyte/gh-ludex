@@ -1,0 +1,107 @@
+name: Manual release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Verify and build release assets
+    runs-on: macos-15
+    timeout-minutes: 15
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - name: Require the default branch
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: test "$GITHUB_REF" = "refs/heads/$DEFAULT_BRANCH"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Read the release version
+        id: version
+        shell: bash
+        run: |
+          version=$(sed -nE 's/^version:[[:blank:]]+([^[:space:]]+)[[:blank:]]*$/\1/p' main.project.yaml)
+          semver='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'
+          if [[ ! "$version" =~ $semver ]]; then
+            echo 'Expected a release version such as 0.1.0 in main.project.yaml.' >&2
+            exit 1
+          fi
+          printf 'tag=v%s\n' "$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          # Use a patched release toolchain independently of the language minimum in go.mod.
+          go-version: '1.27.4'
+          cache-dependency-path: go.sum
+      - name: Go and Python tests
+        run: |
+          go test ./...
+          python3 -B -m unittest discover -s e2e
+      - name: Build and check extension assets
+        env:
+          ASSET_DIR: ${{ runner.temp }}/ludex-release
+          GH_CONFIG_DIR: ${{ runner.temp }}/ludex-gh-config
+          XDG_DATA_HOME: ${{ runner.temp }}/ludex-gh-data
+        run: |
+          mkdir "$ASSET_DIR"
+          CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -o "$ASSET_DIR/gh-ludex-darwin-arm64" ./cmd/gh-ludex
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o "$ASSET_DIR/gh-ludex-linux-amd64" ./cmd/gh-ludex
+          cp "$ASSET_DIR/gh-ludex-darwin-arm64" gh-ludex
+          gh extension install .
+          gh ludex --help
+          gh ludex audit --help
+          cd "$ASSET_DIR"
+          shasum -a 256 gh-ludex-darwin-arm64 gh-ludex-linux-amd64 > checksums.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-assets
+          path: ${{ runner.temp }}/ludex-release/
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Publish GitHub release
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-assets
+          path: release-assets
+      - name: Verify assets and publish from the tested commit
+        working-directory: release-assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.build.outputs.tag }}
+        shell: bash
+        run: |
+          sha256sum gh-ludex-darwin-arm64 gh-ludex-linux-amd64 | cmp - checksums.txt
+          releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name')
+          if grep -Fxq -- "$RELEASE_TAG" <<< "$releases"; then
+            echo "Release already exists: $RELEASE_TAG" >&2
+            exit 1
+          fi
+          # Creating the ref is atomic and fails if the tag already exists.
+          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+            -f "ref=refs/tags/$RELEASE_TAG" -f "sha=$GITHUB_SHA" --silent
+          release_flags=()
+          if [[ "$RELEASE_TAG" == *-* ]]; then
+            release_flags+=(--prerelease)
+          fi
+          gh release create "$RELEASE_TAG" gh-ludex-darwin-arm64 gh-ludex-linux-amd64 checksums.txt \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes "${release_flags[@]}"
+      - name: Explain recovery after a publishing failure
+        if: failure()
+        run: echo 'Inspect the tag and any draft release before retrying. This workflow will not overwrite either.'

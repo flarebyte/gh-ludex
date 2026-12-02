@@ -1,0 +1,28 @@
+locator: e2e/test_files.py
+meta:
+  class_list:
+    - FilesTest
+  function_list:
+    - FilesTest.write_rollout.event
+    - exec_read
+    - patch
+  import_files_list:
+    - json
+    - os
+    - pathlib
+    - shutil
+    - subprocess
+    - tempfile
+    - unittest
+  language: python
+  method_list:
+    - FilesTest.history_snapshot
+    - FilesTest.invoke
+    - FilesTest.setUp
+    - FilesTest.setUpClass
+    - FilesTest.test_observed_file_activity
+    - FilesTest.test_unreadable_selection_and_discovery_errors
+    - FilesTest.write_rollout
+  testcase_titles_list:
+    - FilesTest.test_observed_file_activity
+    - FilesTest.test_unreadable_selection_and_discovery_errors

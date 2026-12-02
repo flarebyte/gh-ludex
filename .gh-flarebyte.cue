@@ -14,7 +14,17 @@ repository: {
   visibility: "public"
   homepage: "https://github.com/flarebyte/gh-ludex"
   template: false
-  topics: ["flarebyte-tooling", "status-design"]
+  branchProtection: {
+    enabled: true
+    allowAdminCIBypass: false
+  }
+  features: {
+    mergeCommit: false
+    rebaseMerge: false
+    squashMerge: true
+    deleteBranchOnMerge: true
+  }
+  topics: ["flarebyte-tooling", "status-in-development"]
   labels: [
     {name: "bug", color: "d73a4a", description: "Something isn't working"},
     {name: "documentation", color: "0075ca", description: "Improvements or additions to documentation"},
@@ -28,19 +38,24 @@ repository: {
   ]
 }
 
-devOutput: { color: "auto", style: "summary", showPassed: false }
+devOutput: { color: "auto", style: "summary", showPassed: true }
+
+coverage: {
+  min: 95
+  enforceMin: true
+}
 
 build: {
   language: "go"
   mode: "binary"
-  // The default entry point is ./cmd/gh-ludex, pending implementation.
+  mainPackage: "./cmd/gh-ludex"
   outputDir: "build"
   checksumFile: "build/checksums.txt"
+  artifactTargetSuffix: true
   targets: ["linux-amd64", "darwin-arm64"]
 }
 
 release: {
-  // The Go binary starter's version file is pending implementation.
   versionSource: "main.project.yaml"
   tagPrefix: "v"
   notesMode: "generate-notes"

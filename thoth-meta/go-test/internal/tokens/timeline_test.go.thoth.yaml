@@ -1,0 +1,20 @@
+locator: internal/tokens/timeline_test.go
+meta:
+  function_list:
+    - TestBuildAndRenderEmptyHistoryWarning
+    - TestBuildGroupsActionsAndPreservesStandaloneActivity
+    - TestChartCarriesPartialUsageAndContextOnlyTurns
+    - TestTimelineKeepsLateActivityAndChildUsageSeparate
+    - TestTimelinePreservesRateOnlyAndExactRequestBoundaries
+    - TestTimelineWarnsOnConflictingAndMalformedCounters
+  import_files_list:
+    - bytes
+    - context
+    - encoding/json
+    - github.com/flarebyte/gh-ludex/internal/report
+    - github.com/flarebyte/gh-ludex/internal/session
+    - slices
+    - strings
+    - testing
+    - time
+  language: go

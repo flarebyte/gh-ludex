@@ -1,0 +1,25 @@
+locator: internal/session/history_test.go
+meta:
+  function_list:
+    - TestHistoryReportsCanceledReadAndWrongIdentity
+    - TestHistorySkipsConflictingAndEphemeralIndexRows
+    - TestLoadHistoryCombinesRecordedOperations
+    - TestLoadHistoryDetectsConflictingCommandEvidence
+    - TestLoadHistoryDisputesCompletionVersusDeclineInEitherOrder
+    - TestLoadHistoryDistinguishesCollaborationResults
+    - TestLoadHistoryDoesNotReusePreviousTurnDirectory
+    - TestLoadHistoryHandlesMissingAndOversizedRecords
+    - TestLoadHistoryKeepsModelFromCallTurn
+    - TestLoadHistoryRejectsConflictingDescendantBranch
+    - TestLoadHistoryUsesPatchPlanOnlyAfterSuccessAndSkipsInheritedPrefix
+    - fixtureHome
+    - fixtureThread
+  import_files_list:
+    - context
+    - encoding/json
+    - os
+    - path/filepath
+    - slices
+    - strings
+    - testing
+  language: go

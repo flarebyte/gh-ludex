@@ -1,0 +1,27 @@
+locator: internal/tokens/usage.go
+meta:
+  function_list:
+    - above
+    - accountUsage
+    - compare
+    - counterDelta
+    - equalCounts
+    - firstKnown
+    - nonOverlappingLegacy
+    - unknownChange
+  import_files_list:
+    - encoding/json
+    - slices
+  language: go
+  method_list:
+    - counterComparisonduplicate
+    - countershasValue
+    - counterskey
+    - tokenCountsknown
+    - usageResultaddRequest
+    - usageResultdecode
+    - usageResultlegacyRequest
+    - usageResultmergeCounts
+    - usageResultread
+    - usageResultvalidateSubsets
+    - usageResultwarn

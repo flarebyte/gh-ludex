@@ -1,0 +1,12 @@
+locator: internal/files/legacy.go
+meta:
+  function_list:
+    - classifyLegacyCommand
+    - literalReadOperands
+  import_files_list:
+    - encoding/json
+    - github.com/flarebyte/gh-ludex/internal/session
+    - regexp
+    - strconv
+    - strings
+  language: go

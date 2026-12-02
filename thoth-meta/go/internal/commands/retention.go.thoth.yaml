@@ -1,0 +1,14 @@
+locator: internal/commands/retention.go
+meta:
+  function_list:
+    - completeOutputBytes
+    - outputText
+    - readModelOutput
+  import_files_list:
+    - encoding/json
+    - regexp
+    - strconv
+    - strings
+  language: go
+  method_list:
+    - reportmeasure

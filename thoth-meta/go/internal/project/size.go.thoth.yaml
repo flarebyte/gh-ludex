@@ -1,0 +1,19 @@
+locator: internal/project/size.go
+meta:
+  function_list:
+    - TrackedSize
+    - regularTrackedFileSize
+    - splitIndexRecord
+    - trackedSize
+  import_files_list:
+    - bufio
+    - bytes
+    - context
+    - errors
+    - io
+    - io/fs
+    - math
+    - os
+    - path/filepath
+    - strings
+  language: go

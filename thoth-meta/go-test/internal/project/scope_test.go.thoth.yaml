@@ -1,0 +1,15 @@
+locator: internal/project/scope_test.go
+meta:
+  function_list:
+    - TestCheckoutScope
+    - TestIdentifyBoundsInheritedOutput
+    - TestScopeOutsideGitAndCachedDirectoryError
+    - TestScopeRejectsRelativeDirectoryAndMissingGit
+  import_files_list:
+    - context
+    - errors
+    - os
+    - os/exec
+    - path/filepath
+    - testing
+  language: go

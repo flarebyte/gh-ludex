@@ -1,0 +1,16 @@
+locator: internal/session/history.go
+meta:
+  function_list:
+    - LoadHistory
+    - metadataPayload
+    - readRecord
+  import_files_list:
+    - bufio
+    - context
+    - encoding/json
+    - errors
+    - io
+  language: go
+  method_list:
+    - historyloadThread
+    - historywarn

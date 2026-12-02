@@ -1,0 +1,15 @@
+locator: cmd/gh-ludex/main_test.go
+meta:
+  function_list:
+    - TestCommandsKeepMachineReadableErrors
+    - TestReportDispatchPropagatesOutputFailures
+    - TestUsageRoutesOutput
+  import_files_list:
+    - bytes
+    - errors
+    - fmt
+    - os
+    - path/filepath
+    - strings
+    - testing
+  language: go

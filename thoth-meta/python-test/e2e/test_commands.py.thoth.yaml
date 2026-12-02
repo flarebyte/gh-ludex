@@ -1,0 +1,19 @@
+locator: e2e/test_commands.py
+meta:
+  class_list:
+    - CommandsTest
+  function_list:
+    - CommandsTest.test_nested_executions_and_retention.execution
+    - CommandsTest.test_nested_executions_and_retention.run
+  import_files_list:
+    - json
+    - os
+    - subprocess
+    - tempfile
+    - test_support
+    - unittest
+  language: python
+  method_list:
+    - CommandsTest.test_nested_executions_and_retention
+  testcase_titles_list:
+    - CommandsTest.test_nested_executions_and_retention

@@ -1,0 +1,30 @@
+locator: internal/session/appserver.go
+meta:
+  architecture_notes:
+    - Discovery uses bounded stdio frames and excludes private fields from the decoded thread type.
+  function_list:
+    - Start
+    - Version
+  import_files_list:
+    - bufio
+    - bytes
+    - context
+    - encoding/json
+    - errors
+    - io
+    - os/exec
+    - regexp
+    - strings
+    - time
+  language: go
+  method_list:
+    - serverClose
+    - serverDescendants
+    - serverList
+    - servercall
+    - serverlist
+    - threadSourceUnmarshalJSON
+  purpose: Communicate with the local Codex executable and App Server.
+  responsibilities:
+    - Probe the installed CLI version with a timeout.
+    - Read pages of CLI session metadata through index-only JSON-RPC requests.

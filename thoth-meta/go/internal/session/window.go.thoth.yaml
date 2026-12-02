@@ -1,0 +1,16 @@
+locator: internal/session/window.go
+meta:
+  architecture_notes:
+    - Selection precedes rollout checks so unreadable rows returned by the index retain their rank.
+  function_list:
+    - AtOffset
+    - Window
+  import_files_list:
+    - context
+    - errors
+    - sort
+  language: go
+  purpose: Select the ten newest eligible CLI sessions for a checkout.
+  responsibilities:
+    - Read index pages until exhaustion or a timestamp older than the cutoff.
+    - Filter by checkout and session eligibility, deduplicate, and order ties by thread ID.

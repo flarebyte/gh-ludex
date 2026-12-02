@@ -1,0 +1,24 @@
+locator: internal/session/appserver_test.go
+meta:
+  function_list:
+    - TestDescendantsPreservesPagesBeforeCursorLoop
+    - TestListReportsWriteAndScanErrors
+    - TestServerReportsTransportAndRPCFailures
+    - TestServerStartsAndListsIndexedRoots
+    - TestStartRejectsMissingExecutableAndFailedInitialization
+    - TestVersionDeadlineWithInheritedStdout
+    - TestVersionHandlesUnavailableExecutable
+    - TestVersionRejectsMalformedOutput
+    - writeTestExecutable
+  import_files_list:
+    - bufio
+    - bytes
+    - context
+    - encoding/json
+    - io
+    - os
+    - path/filepath
+    - strings
+    - testing
+    - time
+  language: go

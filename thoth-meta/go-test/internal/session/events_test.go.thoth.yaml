@@ -1,0 +1,12 @@
+locator: internal/session/events_test.go
+meta:
+  function_list:
+    - TestHistoryMarksIncompleteOperations
+    - TestLateCommandEvidenceDisputesOnlyConflictingFields
+    - TestRecordedDirectoryRejectsNonLocalPaths
+    - TestRolloutRejectsMalformedEvidenceWithoutCreatingObservations
+    - TestRolloutRetainsAlternateToolCallAndResultFormats
+  import_files_list:
+    - encoding/json
+    - testing
+  language: go

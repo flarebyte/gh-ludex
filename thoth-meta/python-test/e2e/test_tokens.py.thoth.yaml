@@ -1,0 +1,20 @@
+locator: e2e/test_tokens.py
+meta:
+  class_list:
+    - TokensTest
+  function_list:
+    - TokensTest.test_recorded_requests_and_checkout_size.invoke
+    - TokensTest.test_recorded_requests_and_checkout_size.run
+    - TokensTest.test_recorded_requests_and_checkout_size.usage
+  import_files_list:
+    - json
+    - os
+    - subprocess
+    - tempfile
+    - test_support
+    - unittest
+  language: python
+  method_list:
+    - TokensTest.test_recorded_requests_and_checkout_size
+  testcase_titles_list:
+    - TokensTest.test_recorded_requests_and_checkout_size

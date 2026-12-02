@@ -1,0 +1,23 @@
+locator: e2e/test_audit.py
+meta:
+  class_list:
+    - AuditTest
+  function_list:
+    - AuditTest.invoke.snapshot
+  import_files_list:
+    - json
+    - os
+    - pathlib
+    - shutil
+    - subprocess
+    - tempfile
+    - unittest
+  language: python
+  method_list:
+    - AuditTest.invoke
+    - AuditTest.setUpClass
+    - AuditTest.test_audit_matrix
+    - AuditTest.test_help_and_usage_without_codex
+  testcase_titles_list:
+    - AuditTest.test_audit_matrix
+    - AuditTest.test_help_and_usage_without_codex

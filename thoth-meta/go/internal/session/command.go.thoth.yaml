@@ -1,0 +1,10 @@
+locator: internal/session/command.go
+meta:
+  function_list:
+    - ShellTool
+  import_files_list:
+    - encoding/json
+  language: go
+  method_list:
+    - observationCommandArguments
+    - observationCommandCompletion
