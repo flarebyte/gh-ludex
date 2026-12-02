@@ -63,3 +63,40 @@ func TestReadableRequiresMatchingLocalMetadata(t *testing.T) {
 		})
 	}
 }
+
+func TestHistoryRootDefaultsToCanonicalUserDirectory(t *testing.T) {
+	home := t.TempDir()
+	expected, err := filepath.EvalSymlinks(home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("CODEX_HOME", "")
+	t.Setenv("HOME", home)
+	if err := os.Mkdir(filepath.Join(home, ".codex"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if root, err := HistoryRoot(); err != nil || root != filepath.Join(expected, ".codex") {
+		t.Fatalf("HistoryRoot = %q, %v", root, err)
+	}
+	t.Setenv("HOME", "")
+	if _, err := HistoryRoot(); err == nil {
+		t.Fatal("accepted an unavailable user home")
+	}
+}
+
+func TestUnreadableRolloutLocations(t *testing.T) {
+	home := fixtureHome(t)
+	for _, path := range []string{
+		"sessions/relative.jsonl",
+		filepath.Join(home, "sessions", "missing.jsonl"),
+		filepath.Join(home, "sessions"),
+	} {
+		if Readable(home, Thread{ID: "root", Path: path}) {
+			t.Errorf("accepted unreadable location %q", path)
+		}
+	}
+	empty := fixtureThread(t, home, "root", "", "")
+	if Readable(home, empty) {
+		t.Fatal("accepted an empty rollout")
+	}
+}

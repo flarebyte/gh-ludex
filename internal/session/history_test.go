@@ -244,3 +244,35 @@ func TestLoadHistoryDisputesCompletionVersusDeclineInEitherOrder(t *testing.T) {
 		}
 	}
 }
+
+func TestHistorySkipsConflictingAndEphemeralIndexRows(t *testing.T) {
+	selected, incomplete := descendantThreads("root", []Thread{
+		{ID: "valid", ParentThreadID: "root"},
+		{ID: "unparented"},
+		{ID: "external", Ephemeral: true, ParentThreadID: "root"},
+		{ID: "conflict", ParentThreadID: "root", Path: "/one"},
+		{ID: "conflict", ParentThreadID: "root", Path: "/two"},
+		{ID: "grandchild", ParentThreadID: "conflict"},
+	})
+	if !incomplete || len(selected) != 1 || selected[0].ID != "valid" {
+		t.Fatalf("unexpected lineage: %+v, incomplete %v", selected, incomplete)
+	}
+}
+
+func TestHistoryReportsCanceledReadAndWrongIdentity(t *testing.T) {
+	home := fixtureHome(t)
+	root := fixtureThread(t, home, "root", "", `{"type":"session_meta","payload":{"id":"root"}}
+{"type":"event_msg","payload":{"type":"turn_started"}}`)
+	child := fixtureThread(t, home, "child", "root", `{"type":"session_meta","payload":{"id":"child"}}`)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	history := LoadHistory(ctx, home, root, []Thread{child})
+	if len(history.Observations) != 0 || !slices.Equal(history.Warnings, []string{"history_limit_reached"}) {
+		t.Fatalf("unexpected canceled history: %+v", history)
+	}
+	root.ID = "wrong"
+	history = LoadHistory(context.Background(), home, root, nil)
+	if !slices.Equal(history.Warnings, []string{"session_history_unreadable"}) {
+		t.Fatalf("unexpected mismatched history: %+v", history)
+	}
+}

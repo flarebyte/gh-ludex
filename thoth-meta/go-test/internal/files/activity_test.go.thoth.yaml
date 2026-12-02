@@ -2,7 +2,11 @@ locator: internal/files/activity_test.go
 meta:
   function_list:
     - TestAggregateCountsNormalizedEvidenceAcrossThreads
+    - TestAggregateLegacyPatchRequiresSuccessAndRecognizedInput
+    - TestAggregateLegacyReadOptionsAndWorkingDirectory
     - TestAggregateRecognizesOnlyProvenLegacyOperations
+    - TestAggregateRejectsMalformedAndUnconfirmedOperations
+    - TestAggregateStructuredMoveKeepsKnownPathsAlongsideUnknownChanges
     - eventPayload
   import_files_list:
     - encoding/json

@@ -1,0 +1,18 @@
+locator: internal/report/session_test.go
+meta:
+  function_list:
+    - TestLoadDistinguishesDiscoveryFailureFromPartialReport
+    - TestLoadPreservesSelectedMetadataOnDescendantFailure
+    - TestMetadataHandlesUnknownAndReversedTimes
+  import_files_list:
+    - bytes
+    - context
+    - encoding/json
+    - fmt
+    - github.com/flarebyte/gh-ludex/internal/session
+    - os
+    - os/exec
+    - path/filepath
+    - strings
+    - testing
+  language: go

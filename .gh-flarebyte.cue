@@ -40,6 +40,11 @@ repository: {
 
 devOutput: { color: "auto", style: "summary", showPassed: true }
 
+coverage: {
+  min: 95
+  enforceMin: true
+}
+
 build: {
   language: "go"
   mode: "binary"

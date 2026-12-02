@@ -3,6 +3,8 @@ meta:
   function_list:
     - TestCheckoutScope
     - TestIdentifyBoundsInheritedOutput
+    - TestScopeOutsideGitAndCachedDirectoryError
+    - TestScopeRejectsRelativeDirectoryAndMissingGit
   import_files_list:
     - context
     - errors

@@ -4,6 +4,10 @@ meta:
     - TestBuildBoundsEscapedCommandRows
     - TestBuildDistinctExecutionsAndOutput
     - TestBuildKeepsIndependentEvidenceAroundCaptureConflicts
+    - TestBuildKeepsMeasurementsForInterruptedCapture
+    - TestBuildRejectsMissingCommandAndOversizedPlainText
+    - TestBuildReportsEmptyAndCanceledHistories
+    - TestBuildUsesStructuredSuccessfulExit
     - TestCaptureOmissionMarkerIsNotMeasuredAsText
     - TestExecutionDisputesDoNotChooseFirstRecord
     - TestExecutionEvidenceExcludesInteractionsAndDeclines

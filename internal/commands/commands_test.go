@@ -251,3 +251,64 @@ func TestBuildBoundsEscapedCommandRows(t *testing.T) {
 		t.Fatalf("command array exceeded its byte budget")
 	}
 }
+
+func TestBuildReportsEmptyAndCanceledHistories(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	for _, tc := range []struct {
+		ctx     context.Context
+		history []session.Observation
+		warning string
+	}{
+		{context.Background(), []session.Observation{{ThreadID: "root", CallID: "other", Name: "unrelated"}}, "command_history_unavailable"},
+		{ctx, []session.Observation{event("cmd", "root", nil, nil)}, "command_report_incomplete"},
+	} {
+		got := Build(tc.ctx, report.Envelope{}, session.History{Observations: tc.history})
+		if len(got.Commands) != 0 || !slices.Equal(got.Warnings, []string{tc.warning}) {
+			t.Fatalf("unexpected result: %+v", got)
+		}
+	}
+}
+
+func TestBuildKeepsMeasurementsForInterruptedCapture(t *testing.T) {
+	large := strings.Repeat("x", maxTokenEstimateBytes+1)
+	o := session.Observation{
+		ThreadID: "root", CallID: "interrupt", EventKind: "exec_command_end", Model: "gpt-5",
+		Payload: json.RawMessage(`{"command":["sh"],"status":"interrupted","aggregated_output":"partial"}`),
+		Output: raw(map[string]string{"type": "input_text", "text": frame(
+			"Warning: truncated output (original token count: 99999)\nTotal output lines: 1\n\n" + large)}),
+	}
+	got := Build(context.Background(), report.Envelope{}, session.History{Observations: []session.Observation{o}})
+	if len(got.Commands) != 1 {
+		t.Fatalf("unexpected commands: %+v", got)
+	}
+	row := got.Commands[0]
+	value(t, row.ModelOutputBytes, int64(len(large)))
+	value(t, row.Truncated, true)
+	if row.Outcome != "interrupted" || row.OutputBytes != nil || row.ModelOutputTokensEstimate != nil ||
+		!slices.Contains(got.Warnings, "command_token_estimate_unavailable") {
+		t.Fatalf("unexpected partial measurements: %+v", got)
+	}
+}
+
+func TestBuildRejectsMissingCommandAndOversizedPlainText(t *testing.T) {
+	missing := event("missing", "root", nil, nil)
+	missing.Payload = json.RawMessage(`{"exit_code":0}`)
+	o := event("oversized", "root", nil, nil)
+	o.Arguments = raw(map[string]string{"cmd": strings.Repeat("x", 1000)})
+	got := build(context.Background(), report.Envelope{}, session.History{Observations: []session.Observation{missing, o}}, 256)
+	if len(got.Commands) != 0 || !slices.Contains(got.Warnings, "command_text_unavailable") ||
+		!slices.Contains(got.Warnings, "command_report_size_limit") {
+		t.Fatalf("unexpected result: %+v", got)
+	}
+}
+
+func TestBuildUsesStructuredSuccessfulExit(t *testing.T) {
+	o := event("exit", "root", nil, nil)
+	o.Payload = json.RawMessage(`{"command":["echo"],"exit_code":0,"aggregated_output":""}`)
+	got := Build(context.Background(), report.Envelope{}, session.History{Observations: []session.Observation{o}})
+	if len(got.Commands) != 1 || got.Commands[0].Outcome != "completed" {
+		t.Fatalf("unexpected commands: %+v", got)
+	}
+	value(t, got.Commands[0].OutputBytes, int64(0))
+}

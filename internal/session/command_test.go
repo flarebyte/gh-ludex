@@ -44,3 +44,16 @@ func TestCommandArgumentsDecodesTextArgvAndDirectory(t *testing.T) {
 		}
 	}
 }
+
+func TestShellToolRecognizesRecordedCommandNames(t *testing.T) {
+	for _, name := range []string{"exec_command", "shell_command", "shell", "local_shell", "run_command"} {
+		if !ShellTool(name) {
+			t.Errorf("did not recognize shell tool %q", name)
+		}
+	}
+	for _, name := range []string{"apply_patch", "write_stdin", "read_file", ""} {
+		if ShellTool(name) {
+			t.Errorf("misidentified %q as a shell tool", name)
+		}
+	}
+}

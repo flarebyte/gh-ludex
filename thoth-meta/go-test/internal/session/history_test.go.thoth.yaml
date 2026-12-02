@@ -1,6 +1,8 @@
 locator: internal/session/history_test.go
 meta:
   function_list:
+    - TestHistoryReportsCanceledReadAndWrongIdentity
+    - TestHistorySkipsConflictingAndEphemeralIndexRows
     - TestLoadHistoryCombinesRecordedOperations
     - TestLoadHistoryDetectsConflictingCommandEvidence
     - TestLoadHistoryDisputesCompletionVersusDeclineInEitherOrder

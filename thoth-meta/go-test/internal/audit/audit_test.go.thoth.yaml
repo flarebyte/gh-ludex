@@ -1,0 +1,16 @@
+locator: internal/audit/audit_test.go
+meta:
+  function_list:
+    - TestRunDistinguishesVersionAndInitializationFailure
+    - TestRunReportsReadyAndPreservesCountsWithoutHistoryHome
+    - TestRunSeparatesMatchedUnreadableAndUnresolvedSessions
+    - TestRunWithoutCodexReportsUnavailable
+    - auditFixture
+  import_files_list:
+    - bytes
+    - encoding/json
+    - fmt
+    - os
+    - path/filepath
+    - testing
+  language: go

@@ -2,6 +2,7 @@ package session
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"testing"
 )
@@ -57,5 +58,41 @@ func TestWindowRejectsIncompleteListing(t *testing.T) {
 				t.Fatalf("expected discovery failure, got %v, %v", got, err)
 			}
 		})
+	}
+}
+
+func TestWindowReportsIndeterminateScopeAndRejectsInvalidListings(t *testing.T) {
+	ctx := context.Background()
+	matches := func(cwd string) (bool, error) { return false, errors.New("unknown scope") }
+	thread := indexedThread("root", 1)
+	rows, uncertain, err := Window(ctx, func(string) (Page, error) { return Page{Data: []Thread{thread}}, nil }, matches)
+	if err != nil || !uncertain || len(rows) != 0 {
+		t.Fatalf("Window = %+v, %v, %v", rows, uncertain, err)
+	}
+	for _, bad := range []Thread{indexedThread("", 1), {ID: "untimed", Source: cliSource}} {
+		if _, _, err := Window(ctx, func(string) (Page, error) { return Page{Data: []Thread{bad}}, nil }, matches); err == nil {
+			t.Fatalf("accepted invalid listing row %+v", bad)
+		}
+	}
+	want := errors.New("rpc failure")
+	if _, _, err := Window(ctx, func(string) (Page, error) { return Page{}, want }, matches); err != want {
+		t.Fatalf("listing error = %v, want %v", err, want)
+	}
+	canceled, cancel := context.WithCancel(ctx)
+	defer cancel()
+	if _, _, err := Window(canceled, func(string) (Page, error) { return Page{Data: []Thread{thread}}, nil }, func(string) (bool, error) {
+		cancel()
+		return false, nil
+	}); err != context.Canceled {
+		t.Fatalf("lookup cancellation error = %v", err)
+	}
+	if _, _, err := Window(canceled, nil, nil); err != context.Canceled {
+		t.Fatalf("initial cancellation error = %v", err)
+	}
+	if selected, ok := AtOffset([]Thread{indexedThread("latest", 2), thread}, -1); !ok || selected.ID != thread.ID {
+		t.Fatalf("AtOffset returned %+v, %v", selected, ok)
+	}
+	if _, ok := AtOffset([]Thread{thread}, -1); ok {
+		t.Fatal("AtOffset accepted an unavailable offset")
 	}
 }

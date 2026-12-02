@@ -3,6 +3,7 @@ meta:
   function_list:
     - TestCommandArgumentsDecodesTextArgvAndDirectory
     - TestCommandCompletionDecodesSharedFields
+    - TestShellToolRecognizesRecordedCommandNames
   import_files_list:
     - encoding/json
     - reflect

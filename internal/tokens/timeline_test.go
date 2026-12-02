@@ -1,10 +1,15 @@
 package tokens
 
 import (
+	"bytes"
+	"context"
 	"encoding/json"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/flarebyte/gh-ludex/internal/report"
 	"github.com/flarebyte/gh-ludex/internal/session"
 )
 
@@ -91,4 +96,81 @@ func TestChartCarriesPartialUsageAndContextOnlyTurns(t *testing.T) {
 	}
 	requireCount(t, turns[0].output.value(), 3)
 	requireCount(t, timeline.rows[0].InputTokens, 2)
+}
+
+func TestBuildGroupsActionsAndPreservesStandaloneActivity(t *testing.T) {
+	at := func(ms int) *time.Time {
+		value := time.UnixMilli(int64(ms))
+		return &value
+	}
+	success := true
+	read := json.RawMessage(`{"parsed_cmd":[{"type":"read"}]}`)
+	search := json.RawMessage(`{"parsed_cmd":[{"type":"search"}]}`)
+	observations := []session.Observation{
+		{ThreadID: "root", Kind: "task_started", Timestamp: at(100)},
+		{ThreadID: "root", EventKind: "exec_command_end", StartedAt: at(200), EndedAt: at(300), Success: &success, Payload: read},
+		{ThreadID: "root", EventKind: "exec_command_end", StartedAt: at(400), EndedAt: at(500), Success: &success, Payload: read},
+		{ThreadID: "root", Kind: "token_usage_record", Timestamp: at(600),
+			Payload: json.RawMessage(`{"thread_id":"root","response_id":"one","usage":{"input_tokens":10}}`)},
+		{ThreadID: "root", EventKind: "exec_command_end", StartedAt: at(700), EndedAt: at(800), Payload: search},
+		{ThreadID: "root", EventKind: "patch_apply_end", StartedAt: at(900), EndedAt: at(1000), Success: &success},
+		{ThreadID: "root", Kind: "token_usage_record", Timestamp: at(1100),
+			Payload: json.RawMessage(`{"thread_id":"root","response_id":"two","usage":{"input_tokens":2}}`)},
+		{ThreadID: "root", EventKind: "patch_apply_end", Timestamp: at(1200)},
+		{ThreadID: "root", Kind: "delegation", Timestamp: at(1300)},
+		{ThreadID: "root", Kind: "subagent_result", Timestamp: at(1400)},
+		{ThreadID: "root", Kind: "subagent_message", Timestamp: at(1500)},
+		{ThreadID: "root", Kind: "task_complete", Timestamp: at(1600)},
+		{ThreadID: "root", CallID: "outside", Timestamp: at(1700)},
+		{ThreadID: "z-child", AgentName: "assistant", AgentRole: "worker", Kind: "token_count",
+			Payload: json.RawMessage(`{"info":{"total_token_usage":{"input_tokens":5}}}`)},
+		{ThreadID: "a-child", Kind: "token_count",
+			Payload: json.RawMessage(`{"info":{"total_token_usage":{"input_tokens":3}}}`)},
+	}
+	envelope := report.Envelope{Session: report.SessionMetadata{ID: "root", ProjectRoot: t.TempDir()}}
+	got := Build(context.Background(), envelope, session.History{Observations: observations})
+	var types []string
+	for _, row := range got.Rows {
+		types = append(types, row.Type)
+	}
+	want := []string{"read", "request", "edit", "delegation", "subagent_result", "subagent_message", "tool", "session_total", "session_total"}
+	if !slices.Equal(types, want) {
+		t.Fatalf("unexpected timeline rows: %+v", got.Rows)
+	}
+	if got.Rows[0].Description != "Read files (2 operations)" || got.Rows[1].Description != "Ran a command, Edited files" ||
+		got.Rows[2].Description != "Attempted a file edit" || got.Rows[6].Turn != nil ||
+		got.Rows[7].ThreadID != "a-child" || got.Rows[8].Agent != "assistant" || got.Rows[8].Turn != nil {
+		t.Fatalf("unexpected grouping or identity: %+v", got.Rows)
+	}
+	requireCount(t, got.Rows[1].DurationMS, 400)
+	requireCount(t, got.Rows[7].InputTokens, 3)
+	requireCount(t, got.Rows[8].InputTokens, 5)
+}
+
+func TestBuildAndRenderEmptyHistoryWarning(t *testing.T) {
+	envelope := report.Envelope{Session: report.SessionMetadata{ID: "root", ProjectRoot: t.TempDir()}}
+	got := Build(context.Background(), envelope, session.History{})
+	if len(got.Rows) != 0 || !slices.Equal(got.Warnings, []string{"token_history_unavailable"}) {
+		t.Fatalf("unexpected empty report: %+v", got)
+	}
+	var output bytes.Buffer
+	if err := WriteTable(&output, got); err != nil || !strings.Contains(output.String(), "No recorded token activity.") {
+		t.Fatalf("unexpected empty table %q, error %v", output.String(), err)
+	}
+}
+
+func TestTimelineWarnsOnConflictingAndMalformedCounters(t *testing.T) {
+	observations := []session.Observation{
+		{ThreadID: "root", Kind: "token_count", Payload: json.RawMessage(`{"info":42}`)},
+		{ThreadID: "root", Kind: "token_usage_record",
+			Payload: json.RawMessage(`{"thread_id":"root","response_id":"one","usage":{"input_tokens":7,"output_tokens":-3},"thread_token_usage":true}`)},
+		{ThreadID: "root", Kind: "token_usage_record",
+			Payload: json.RawMessage(`{"thread_id":"root","response_id":"one","usage":{"input_tokens":9,"cached_input_tokens":"invalid"}}`)},
+	}
+	got := buildTimeline("root", observations)
+	if len(got.rows) != 1 || got.rows[0].OutputTokens != nil || got.rows[0].CachedInputTokens != nil ||
+		!slices.Equal(got.warnings, []string{"token_usage_invalid_record", "token_usage_invalid_counter", "token_usage_conflicting_request"}) {
+		t.Fatalf("unexpected evidence: %+v", got)
+	}
+	requireCount(t, got.rows[0].InputTokens, 7)
 }

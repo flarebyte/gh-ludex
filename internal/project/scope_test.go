@@ -65,3 +65,41 @@ func TestIdentifyBoundsInheritedOutput(t *testing.T) {
 		t.Fatalf("identify error = %v, want %v", err, exec.ErrWaitDelay)
 	}
 }
+
+func TestScopeOutsideGitAndCachedDirectoryError(t *testing.T) {
+	dir := t.TempDir()
+	canonical, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	root, match, err := Scope(context.Background(), dir)
+	if err != nil || root != canonical {
+		t.Fatalf("Scope = %q, %v, want %q", root, err, canonical)
+	}
+	if got, err := match(root); err != nil || !got {
+		t.Fatalf("match of plain directory = %v, %v", got, err)
+	}
+
+	file := filepath.Join(root, "session")
+	if err := os.WriteFile(file, nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := Scope(context.Background(), file); err == nil {
+		t.Fatal("Scope accepted a regular file")
+	}
+	if got, first := match(file); got || first == nil {
+		t.Fatalf("match of regular file = %v, %v", got, first)
+	} else if got, again := match(file); got || again != first {
+		t.Fatalf("match changed cached resolution error: %v, %v", got, again)
+	}
+}
+
+func TestScopeRejectsRelativeDirectoryAndMissingGit(t *testing.T) {
+	if _, _, err := Scope(context.Background(), "."); err == nil {
+		t.Fatal("Scope accepted a relative directory")
+	}
+	t.Setenv("PATH", t.TempDir())
+	if _, _, err := Scope(context.Background(), t.TempDir()); !errors.Is(err, exec.ErrNotFound) {
+		t.Fatalf("Scope without Git returned %v", err)
+	}
+}
