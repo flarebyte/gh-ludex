@@ -1,0 +1,19 @@
+locator: internal/tokens/chart.go
+meta:
+  function_list:
+    - WriteChart
+    - chartTurns
+    - writePlot
+  import_files_list:
+    - bufio
+    - fmt
+    - io
+    - math
+    - sort
+    - strings
+    - time
+  language: go
+  method_list:
+    - chartMeasureadd
+    - chartMeasurevalue
+    - chartTurntime

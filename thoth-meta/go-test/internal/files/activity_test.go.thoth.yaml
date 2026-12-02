@@ -1,0 +1,15 @@
+locator: internal/files/activity_test.go
+meta:
+  function_list:
+    - TestAggregateCountsNormalizedEvidenceAcrossThreads
+    - TestAggregateRecognizesOnlyProvenLegacyOperations
+    - eventPayload
+  import_files_list:
+    - encoding/json
+    - github.com/flarebyte/gh-ludex/internal/session
+    - net/url
+    - os
+    - path/filepath
+    - reflect
+    - testing
+  language: go

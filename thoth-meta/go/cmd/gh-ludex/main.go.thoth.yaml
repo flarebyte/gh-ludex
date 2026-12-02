@@ -7,13 +7,21 @@ meta:
     - main
     - printCommandHelp
     - run
+    - runReport
   import_files_list:
+    - context
+    - encoding/json
     - errors
     - flag
     - fmt
     - github.com/flarebyte/gh-ludex/internal/audit
+    - github.com/flarebyte/gh-ludex/internal/commands
+    - github.com/flarebyte/gh-ludex/internal/files
+    - github.com/flarebyte/gh-ludex/internal/report
+    - github.com/flarebyte/gh-ludex/internal/tokens
     - io
     - os
+    - time
   language: go
   purpose: Parse GitHub CLI extension arguments and route supported commands.
   responsibilities:

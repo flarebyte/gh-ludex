@@ -1,0 +1,9 @@
+locator: internal/commands/tokenizer.go
+meta:
+  function_list:
+    - estimateTokens
+  import_files_list:
+    - github.com/tiktoken-go/tokenizer
+    - regexp
+    - sync
+  language: go

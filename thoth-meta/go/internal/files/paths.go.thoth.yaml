@@ -1,0 +1,12 @@
+locator: internal/files/paths.go
+meta:
+  function_list:
+    - currentSize
+    - displayPath
+    - normalizedPaths
+  import_files_list:
+    - github.com/flarebyte/gh-ludex/internal/session
+    - os
+    - path/filepath
+    - strings
+  language: go

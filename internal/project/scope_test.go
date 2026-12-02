@@ -34,9 +34,13 @@ func TestCheckoutScope(t *testing.T) {
 	}
 
 	t.Setenv("GIT_DIR", filepath.Join(nested, ".git"))
-	match, err := Matcher(context.Background(), child)
+	root, match, err := Scope(context.Background(), child)
 	if err != nil {
 		t.Fatal(err)
+	}
+	canonicalRepo, err := filepath.EvalSymlinks(repo)
+	if err != nil || root != canonicalRepo {
+		t.Fatalf("project root = %q, want %q (error %v)", root, canonicalRepo, err)
 	}
 	for path, want := range map[string]bool{repo: true, child: true, alias: true, nested: false, worktree: false, tmp: false} {
 		got, err := match(path)

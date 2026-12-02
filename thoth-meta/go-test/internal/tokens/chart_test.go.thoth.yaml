@@ -1,0 +1,15 @@
+locator: internal/tokens/chart_test.go
+meta:
+  function_list:
+    - TestChartOverflowAndEmptyState
+    - TestChartSortsByEarliestTimedRowWhenStartIsMissing
+    - TestChartUsesPerThreadTurnAndIndependentGaps
+  import_files_list:
+    - bytes
+    - math
+    - reflect
+    - slices
+    - strings
+    - testing
+    - time
+  language: go

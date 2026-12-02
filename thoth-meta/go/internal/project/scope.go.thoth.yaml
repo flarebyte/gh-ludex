@@ -3,8 +3,9 @@ meta:
   architecture_notes:
     - Distinct worktree roots represent separate projects even when they share Git history.
   function_list:
-    - Matcher
+    - Scope
     - canonicalDirectory
+    - gitCommand
     - identify
   import_files_list:
     - context

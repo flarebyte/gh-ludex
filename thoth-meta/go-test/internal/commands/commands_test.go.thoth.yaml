@@ -1,0 +1,22 @@
+locator: internal/commands/commands_test.go
+meta:
+  function_list:
+    - TestBuildDistinctExecutionsAndOutput
+    - TestBuildKeepsIndependentEvidenceAroundCaptureConflicts
+    - TestCaptureOmissionMarkerIsNotMeasuredAsText
+    - TestExecutionDisputesDoNotChooseFirstRecord
+    - TestExecutionEvidenceExcludesInteractionsAndDeclines
+    - TestRetentionEvidenceAndFraming
+    - TestTokenizerReferenceVectorsAndBound
+    - event
+    - frame
+    - raw
+  import_files_list:
+    - context
+    - encoding/json
+    - github.com/flarebyte/gh-ludex/internal/report
+    - github.com/flarebyte/gh-ludex/internal/session
+    - slices
+    - strings
+    - testing
+  language: go

@@ -73,11 +73,11 @@ func inspect(ctx context.Context) report {
 	if err != nil {
 		return result
 	}
-	matches, err := project.Matcher(ctx, cwd)
+	_, matches, err := project.Scope(ctx, cwd)
 	if err != nil {
 		return result
 	}
-	server, err := session.Start(ctx, binary)
+	server, err := session.Start(ctx, binary, false)
 	if err != nil {
 		return result
 	}

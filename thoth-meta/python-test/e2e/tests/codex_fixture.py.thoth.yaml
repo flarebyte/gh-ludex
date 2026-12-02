@@ -1,0 +1,13 @@
+locator: e2e/tests/codex_fixture.py
+meta:
+  class_list: []
+  function_list:
+    - thread
+  import_files_list:
+    - json
+    - os
+    - pathlib
+    - sys
+  language: python
+  method_list: []
+  testcase_titles_list: []

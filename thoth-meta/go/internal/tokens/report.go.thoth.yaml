@@ -1,0 +1,10 @@
+locator: internal/tokens/report.go
+meta:
+  function_list:
+    - Build
+  import_files_list:
+    - context
+    - github.com/flarebyte/gh-ludex/internal/project
+    - github.com/flarebyte/gh-ludex/internal/report
+    - github.com/flarebyte/gh-ludex/internal/session
+  language: go

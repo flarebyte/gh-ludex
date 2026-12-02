@@ -5,11 +5,14 @@ meta:
   function_list:
     - HistoryRoot
     - Readable
+    - openRollout
+    - openRolloutDirectory
   import_files_list:
     - bufio
-    - encoding/json
+    - errors
     - os
     - path/filepath
+    - strings
     - syscall
   language: go
   purpose: Verify that an indexed rollout starts with readable metadata for its session.

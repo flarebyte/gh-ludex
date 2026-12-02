@@ -32,12 +32,23 @@ func TestReadableRequiresMatchingLocalMetadata(t *testing.T) {
 	if err := os.Symlink(outside, alias); err != nil {
 		t.Fatal(err)
 	}
+	nested := filepath.Join(root, "nested")
+	if err := os.Mkdir(nested, 0700); err != nil {
+		t.Fatal(err)
+	}
+	nestedRollout := write(nested, "rollout.jsonl", valid)
+	nestedAlias := filepath.Join(root, "nested-alias")
+	if err := os.Symlink(nested, nestedAlias); err != nil {
+		t.Fatal(err)
+	}
 	for _, tc := range []struct {
 		name string
 		path string
 		want bool
 	}{
 		{"valid prefix with corrupt tail", write(root, "valid.jsonl", valid+"\ncorrupt\n"), true},
+		{"nested rollout", nestedRollout, true},
+		{"nested local alias", filepath.Join(nestedAlias, "rollout.jsonl"), true},
 		{"mismatch", write(root, "mismatch.jsonl", strings.Replace(valid, "root", "child", 1)), false},
 		{"oversized", write(root, "large.jsonl", strings.Repeat(" ", 1<<20)+valid), false},
 		{"directory", root, false},

@@ -1,0 +1,23 @@
+locator: e2e/test_tokens.py
+meta:
+  class_list:
+    - TokensTest
+  function_list:
+    - TokensTest.test_recorded_requests_and_checkout_size.event
+    - TokensTest.test_recorded_requests_and_checkout_size.invoke
+    - TokensTest.test_recorded_requests_and_checkout_size.run
+    - TokensTest.test_recorded_requests_and_checkout_size.usage
+    - TokensTest.test_recorded_requests_and_checkout_size.write
+  import_files_list:
+    - json
+    - os
+    - pathlib
+    - shutil
+    - subprocess
+    - tempfile
+    - unittest
+  language: python
+  method_list:
+    - TokensTest.test_recorded_requests_and_checkout_size
+  testcase_titles_list:
+    - TokensTest.test_recorded_requests_and_checkout_size

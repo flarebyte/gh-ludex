@@ -82,3 +82,11 @@ func Window(ctx context.Context, list func(string) (Page, error), matches func(s
 		cursors[cursor] = true
 	}
 }
+
+// AtOffset resolves zero as the newest root and negative offsets as older roots.
+func AtOffset(window []Thread, offset int) (Thread, bool) {
+	if offset > 0 || offset < -(len(window)-1) {
+		return Thread{}, false
+	}
+	return window[-offset], true
+}

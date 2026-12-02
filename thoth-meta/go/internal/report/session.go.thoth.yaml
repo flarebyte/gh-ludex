@@ -1,0 +1,18 @@
+locator: internal/report/session.go
+meta:
+  function_list:
+    - Load
+    - metadata
+    - utcTimestamp
+  import_files_list:
+    - context
+    - encoding/json
+    - github.com/flarebyte/gh-ludex/internal/project
+    - github.com/flarebyte/gh-ludex/internal/session
+    - io
+    - os
+    - os/exec
+    - time
+  language: go
+  method_list:
+    - discoveryErrorWrite

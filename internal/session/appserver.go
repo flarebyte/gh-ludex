@@ -2,6 +2,7 @@ package session
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -18,8 +19,12 @@ type Thread struct {
 	Path           string       `json:"path"`
 	Source         threadSource `json:"source"`
 	ParentThreadID string       `json:"parentThreadId"`
+	CreatedAt      *int64       `json:"createdAt"`
 	UpdatedAt      *int64       `json:"updatedAt"`
-	Ephemeral      bool         `json:"ephemeral"`
+	GitInfo        *struct {
+		SHA *string `json:"sha"`
+	} `json:"gitInfo"`
+	Ephemeral bool `json:"ephemeral"`
 }
 
 type threadSource string
@@ -82,7 +87,7 @@ func Version(ctx context.Context, binary string) (string, error) {
 	return version, nil
 }
 
-func Start(ctx context.Context, binary string) (*Server, error) {
+func Start(ctx context.Context, binary string, experimental bool) (*Server, error) {
 	cmd := exec.CommandContext(ctx, binary, "app-server", "--listen", "stdio://")
 	input, err := cmd.StdinPipe()
 	if err != nil {
@@ -106,7 +111,8 @@ func Start(ctx context.Context, binary string) (*Server, error) {
 		output.Close()
 	})
 	err = server.call("initialize", map[string]any{
-		"clientInfo": map[string]string{"name": "gh-ludex", "version": "0.1.0"},
+		"clientInfo":   map[string]string{"name": "gh-ludex", "version": "0.1.0"},
+		"capabilities": map[string]bool{"experimentalApi": experimental},
 	}, nil)
 	if err == nil {
 		err = json.NewEncoder(input).Encode(map[string]string{"jsonrpc": "2.0", "method": "initialized"})
@@ -147,7 +153,7 @@ func (s *Server) call(method string, params any, result any) error {
 		if message.Method != "" || json.Unmarshal(message.ID, &id) != nil || id != s.id {
 			continue
 		}
-		if len(message.Error) != 0 || len(message.Result) == 0 || string(message.Result) == "null" {
+		if (len(message.Error) != 0 && !bytes.Equal(message.Error, []byte("null"))) || len(message.Result) == 0 || string(message.Result) == "null" {
 			return errors.New("Codex RPC failed")
 		}
 		if result != nil {
@@ -162,10 +168,41 @@ func (s *Server) call(method string, params any, result any) error {
 }
 
 func (s *Server) List(cursor string) (Page, error) {
-	params := map[string]any{
-		"useStateDbOnly": true, "archived": false, "sourceKinds": []string{"cli"},
-		"sortKey": "updated_at", "sortDirection": "desc", "limit": 100,
+	return s.list(cursor, map[string]any{"sourceKinds": []string{"cli"}})
+}
+
+// Descendants requests only indexed descendants of the selected root.
+func (s *Server) Descendants(ctx context.Context, rootID string) ([]Thread, error) {
+	var threads []Thread
+	cursors := make(map[string]bool)
+	cursor := ""
+	for {
+		if err := ctx.Err(); err != nil {
+			return threads, err
+		}
+		// The ancestor filter also includes scripted descendants when sourceKinds is omitted.
+		page, err := s.list(cursor, map[string]any{"ancestorThreadId": rootID})
+		if err != nil {
+			return threads, err
+		}
+		threads = append(threads, page.Data...)
+		cursor = page.NextCursor
+		if cursor == "" {
+			return threads, nil
+		}
+		if cursors[cursor] {
+			return threads, errors.New("repeated Codex descendant cursor")
+		}
+		cursors[cursor] = true
 	}
+}
+
+func (s *Server) list(cursor string, params map[string]any) (Page, error) {
+	params["useStateDbOnly"] = true
+	params["archived"] = false
+	params["sortKey"] = "updated_at"
+	params["sortDirection"] = "desc"
+	params["limit"] = 100
 	if cursor != "" {
 		params["cursor"] = cursor
 	}

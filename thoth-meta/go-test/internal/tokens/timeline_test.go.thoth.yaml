@@ -1,0 +1,12 @@
+locator: internal/tokens/timeline_test.go
+meta:
+  function_list:
+    - TestChartCarriesPartialUsageAndContextOnlyTurns
+    - TestTimelineKeepsLateActivityAndChildUsageSeparate
+    - TestTimelinePreservesRateOnlyAndExactRequestBoundaries
+  import_files_list:
+    - encoding/json
+    - github.com/flarebyte/gh-ludex/internal/session
+    - testing
+    - time
+  language: go

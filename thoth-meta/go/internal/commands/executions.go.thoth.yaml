@@ -1,0 +1,22 @@
+locator: internal/commands/executions.go
+meta:
+  function_list:
+    - Build
+    - observedOutcome
+    - quoteCommand
+    - recordedCommand
+    - shellTool
+  import_files_list:
+    - context
+    - encoding/json
+    - github.com/flarebyte/gh-ludex/internal/report
+    - github.com/flarebyte/gh-ludex/internal/session
+    - slices
+    - sort
+    - strings
+    - time
+  language: go
+  method_list:
+    - commandEventhasCompletedCapture
+    - reportexecution
+    - reportwarn

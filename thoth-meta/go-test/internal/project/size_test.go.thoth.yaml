@@ -1,0 +1,12 @@
+locator: internal/project/size_test.go
+meta:
+  function_list:
+    - TestTrackedSizeCountsCurrentRegularFiles
+  import_files_list:
+    - context
+    - os
+    - os/exec
+    - path/filepath
+    - strings
+    - testing
+  language: go

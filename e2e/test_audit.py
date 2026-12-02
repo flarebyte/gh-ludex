@@ -26,7 +26,7 @@ class AuditTest(unittest.TestCase):
             self.assertIsNotNone(git)
             (root / "bin" / "git").symlink_to(git)
             if scenario != "missing":
-                (root / "bin" / "codex").symlink_to(ROOT / "e2e/fixtures/codex")
+                (root / "bin" / "codex").symlink_to(ROOT / "e2e/tests/codex_fixture.py")
                 (root / "bin" / "python3").symlink_to(shutil.which("python3"))
             home = root / "codex-home"
             if scenario != "unknown-count":

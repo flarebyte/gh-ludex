@@ -1,0 +1,18 @@
+locator: internal/tokens/usage_test.go
+meta:
+  function_list:
+    - TestAccountUsageDoesNotChargeRepeatedLastOnlyEvidence
+    - TestAccountUsageDoesNotReplaceInvalidRecordedSubset
+    - TestAccountUsageExactDedupAndSubsets
+    - TestAccountUsageFillsMissingExactCountersFromDuplicate
+    - TestAccountUsageKeepsOnlyProvenNonOverlappingLegacyRequests
+    - TestAccountUsageLegacyDuplicateDeltaAndReset
+    - TestAccountUsageUntimedFallbackAndRateOnlyRecord
+    - exact
+    - legacy
+    - requireCount
+  import_files_list:
+    - encoding/json
+    - slices
+    - testing
+  language: go

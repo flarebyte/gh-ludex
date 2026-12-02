@@ -1,0 +1,12 @@
+locator: internal/tokens/table_test.go
+meta:
+  function_list:
+    - TestTerminalRenderersEscapeLabelsAndPropagateErrors
+    - TestWriteTablePreservesOrderZeroAndUnknown
+  import_files_list:
+    - bytes
+    - errors
+    - io
+    - strings
+    - testing
+  language: go

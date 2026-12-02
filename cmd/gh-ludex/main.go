@@ -2,13 +2,20 @@
 package main
 
 import (
+	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"os"
+	"time"
 
 	"github.com/flarebyte/gh-ludex/internal/audit"
+	"github.com/flarebyte/gh-ludex/internal/commands"
+	"github.com/flarebyte/gh-ludex/internal/files"
+	"github.com/flarebyte/gh-ludex/internal/report"
+	"github.com/flarebyte/gh-ludex/internal/tokens"
 )
 
 const rootHelp = `Inspect local Codex CLI sessions for the current project.
@@ -94,9 +101,49 @@ func run(args []string, stdout, stderr io.Writer) int {
 	if name == "audit" {
 		return audit.Run(stdout)
 	}
+	return runReport(name, format, session, stdout)
+}
 
-	fmt.Fprintf(stderr, "gh ludex %s: not implemented yet.\n", name)
-	return 1
+func runReport(name, format string, offset int, stdout io.Writer) int {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	envelope, history, err := report.Load(ctx, offset)
+	if err != nil {
+		return err.Write(stdout)
+	}
+	var result any
+	switch name {
+	case "tokens":
+		tokenReport := tokens.Build(ctx, envelope, history)
+		var renderErr error
+		switch format {
+		case "table":
+			renderErr = tokens.WriteTable(stdout, tokenReport)
+		case "chart":
+			renderErr = tokens.WriteChart(stdout, tokenReport)
+		default:
+			renderErr = json.NewEncoder(stdout).Encode(tokenReport)
+		}
+		if renderErr != nil {
+			return 1
+		}
+		return 0
+	case "commands":
+		result = commands.Build(ctx, envelope, history)
+	case "files":
+		activity := files.Aggregate(envelope.Session.ProjectRoot, history.Observations)
+		if len(activity.Files) == 0 && len(activity.UnresolvedOperations) == 0 && len(envelope.Warnings) == 0 {
+			envelope.Warnings = append(envelope.Warnings, "file_activity_unavailable")
+		}
+		result = struct {
+			report.Envelope
+			files.Result
+		}{envelope, activity}
+	}
+	if err := json.NewEncoder(stdout).Encode(result); err != nil {
+		return 1
+	}
+	return 0
 }
 
 func hasSessionFlag(flags *flag.FlagSet) bool {

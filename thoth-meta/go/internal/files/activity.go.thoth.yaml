@@ -1,0 +1,17 @@
+locator: internal/files/activity.go
+meta:
+  function_list:
+    - Aggregate
+    - classify
+    - classifyCommandEvent
+    - classifyLegacyPatch
+    - classifyPatchEvent
+    - isFailure
+    - isSuccess
+    - patchInputEvidence
+  import_files_list:
+    - encoding/json
+    - github.com/flarebyte/gh-ludex/internal/session
+    - sort
+    - strings
+  language: go

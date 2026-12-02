@@ -1,0 +1,7 @@
+locator: internal/session/lineage.go
+meta:
+  function_list:
+    - descendantThreads
+  import_files_list:
+    - sort
+  language: go
