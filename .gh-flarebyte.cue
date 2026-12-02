@@ -14,6 +14,16 @@ repository: {
   visibility: "public"
   homepage: "https://github.com/flarebyte/gh-ludex"
   template: false
+  branchProtection: {
+    enabled: true
+    allowAdminCIBypass: false
+  }
+  features: {
+    mergeCommit: false
+    rebaseMerge: false
+    squashMerge: true
+    deleteBranchOnMerge: true
+  }
   topics: ["flarebyte-tooling", "status-design"]
   labels: [
     {name: "bug", color: "d73a4a", description: "Something isn't working"},
