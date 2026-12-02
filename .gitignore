@@ -35,5 +35,6 @@ go.work.sum
 /.gh-corkboard/
 
 /gh-ludex
+/build/
 
 temp/

@@ -1,6 +1,32 @@
 # gh-ludex
 Session telemetry for Codex CLI
 
+## Build locally
+
+From the checkout, build the native executable and install it as a local
+GitHub CLI extension.
+
+```sh
+go build -o gh-ludex ./cmd/gh-ludex
+gh extension install .
+gh ludex --help
+```
+
+With the Flarebyte extension installed, `gh flarebyte build` builds the
+macOS ARM64 and Linux AMD64 distribution artifacts and writes SHA-256
+checksums under `build/`.
+
+## Release
+
+Update `main.project.yaml` with an unused version and merge it to the
+default branch. Run **Manual release** from that branch in GitHub Actions.
+The workflow tests the selected commit and publishes the macOS ARM64 and
+Linux AMD64 extension binaries with SHA-256 checksums.
+
+After the first release, install it with `gh extension install flarebyte/gh-ludex`.
+If publishing fails after the tag is created, inspect the tag and any draft
+release before retrying. The workflow rejects existing tags and releases.
+
 ## Session audit
 
 `gh ludex audit` reports on sessions returned by the local Codex App Server.

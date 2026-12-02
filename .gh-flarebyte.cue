@@ -43,14 +43,14 @@ devOutput: { color: "auto", style: "summary", showPassed: true }
 build: {
   language: "go"
   mode: "binary"
-  // The default entry point is ./cmd/gh-ludex, pending implementation.
+  mainPackage: "./cmd/gh-ludex"
   outputDir: "build"
   checksumFile: "build/checksums.txt"
+  artifactTargetSuffix: true
   targets: ["linux-amd64", "darwin-arm64"]
 }
 
 release: {
-  // The Go binary starter's version file is pending implementation.
   versionSource: "main.project.yaml"
   tagPrefix: "v"
   notesMode: "generate-notes"
