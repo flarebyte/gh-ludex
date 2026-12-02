@@ -1,0 +1,16 @@
+locator: e2e/test_support.py
+meta:
+  class_list:
+    - ReportFixture
+  function_list:
+    - event
+  import_files_list:
+    - json
+    - pathlib
+    - shutil
+    - subprocess
+  language: python
+  method_list:
+    - ReportFixture.__init__
+    - ReportFixture.write
+  testcase_titles_list: []

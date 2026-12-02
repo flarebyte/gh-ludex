@@ -1,46 +1,26 @@
 import json
 import os
-from pathlib import Path
-import shutil
 import subprocess
 import tempfile
 import unittest
 
 
-ROOT = Path(__file__).resolve().parents[1]
+from test_support import ReportFixture, event
+
 
 
 class TokensTest(unittest.TestCase):
     def test_recorded_requests_and_checkout_size(self):
         with tempfile.TemporaryDirectory() as folder:
-            workspace = Path(folder).resolve()
-            binary = workspace / "gh-ludex"
-            subprocess.run(["go", "build", "-o", binary, "./cmd/gh-ludex"], cwd=ROOT, check=True)
-            project = workspace / "project"
-            project.mkdir()
+            fixture = ReportFixture(folder)
+            project = fixture.project
             subprocess.run(["git", "init", "-q", project], check=True)
             (project / "a.txt").write_text("a" * 100)
             (project / "b.txt").write_text("b" * 200)
             (project / "untracked").write_text("ignore this")
             (project / "symlink").symlink_to("a.txt")
             subprocess.run(["git", "-C", project, "add", "a.txt", "b.txt", "symlink"], check=True)
-            path = workspace / "bin"
-            path.mkdir()
-            (path / "codex").symlink_to(ROOT / "e2e/tests/codex_fixture.py")
-            (path / "git").symlink_to(shutil.which("git"))
-            (path / "python3").symlink_to(shutil.which("python3"))
-            home = workspace / "codex"
-            sessions = home / "sessions"
-            sessions.mkdir(parents=True)
 
-            def write(thread, *records, **meta):
-                header = dict(type="session_meta", payload=dict(id=thread, cwd=str(project), **meta))
-                (sessions / f"{thread}.jsonl").write_text(
-                    "".join(json.dumps(record) + "\n" for record in (header, *records))
-                )
-
-            def event(kind, at, **payload):
-                return dict(type="event_msg", timestamp=at, payload=dict(type=kind, **payload))
 
             started = "2026-01-01T12:00:00Z"
             ended = "2026-01-01T12:00:01.500Z"
@@ -49,7 +29,7 @@ class TokensTest(unittest.TestCase):
                 usage=dict(input_tokens=10, cached_input_tokens=11, output_tokens=3, reasoning_output_tokens=0),
                 thread_token_usage=dict(input_tokens=10, output_tokens=3),
             ))
-            write("0",
+            fixture.write("0",
                   event("task_started", started, turn_id="root-turn"),
                   event("exec_command_end", "2026-01-01T12:00:01Z", call_id="read", cwd=str(project),
                         turn_id="root-turn", exit_code=0, parsed_cmd=[dict(type="read", path="a.txt")]),
@@ -57,15 +37,15 @@ class TokensTest(unittest.TestCase):
                   event("collab_agent_spawn_end", "2026-01-01T12:00:02Z", new_thread_id="child"),
                   event("collab_waiting_end", "2026-01-01T12:00:04Z", statuses={"child": {"completed": "private fixture result"}}),
                   git=dict(commit_hash="0123456789012345678901234567890123456789"))
-            write("child", event("token_count", "2026-01-01T12:00:03Z",
+            fixture.write("child", event("token_count", "2026-01-01T12:00:03Z",
                                  info=dict(total_token_usage=dict(input_tokens=7, output_tokens=2))),
                   agent_role="worker")
-            env = dict(os.environ, PATH=str(path), CODEX_HOME=str(home), LUDEX_PROJECT=str(project),
+            env = dict(os.environ, PATH=str(fixture.path), CODEX_HOME=str(fixture.home), LUDEX_PROJECT=str(project),
                        LUDEX_SCENARIO="tokens")
 
             def invoke(*args, offset=0, scenario="tokens"):
                 request_env = dict(env, LUDEX_SCENARIO=scenario)
-                return subprocess.run([binary, *args, "--session", str(offset)], env=request_env, cwd=project,
+                return subprocess.run([fixture.binary, *args, "--session", str(offset)], env=request_env, cwd=project,
                                       capture_output=True, text=True, timeout=35)
 
             def run(*args, offset=0):
@@ -94,7 +74,7 @@ class TokensTest(unittest.TestCase):
             self.assertIsNone(total["durationMs"])
 
 
-            write("1", dict(type="unsupported_fixture"),
+            fixture.write("1", dict(type="unsupported_fixture"),
                   dict(type="token_usage_record", timestamp=ended, payload=dict(
                       thread_id="1", turn_id="older-turn", response_id="older",
                       usage=dict(input_tokens=0, output_tokens=5),
@@ -113,13 +93,13 @@ class TokensTest(unittest.TestCase):
 
             second = "2026-01-01T12:00:03Z"
             third = "2026-01-01T12:00:05Z"
-            write("0",
+            fixture.write("0",
                   event("task_started", started, turn_id="first"),
                   usage("0", "first", ended, 0, 4),
                   event("task_started", second, turn_id="second"),
                   event("task_started", third, turn_id="third"),
                   usage("0", "third", "2026-01-01T12:00:07Z", 9, 11))
-            write("child",
+            fixture.write("child",
                   event("task_started", "2026-01-01T12:00:02Z", turn_id="child-turn"),
                   usage("child", "child-turn", second, 6, 7), agent_role="worker")
             chart = run("tokens", "--format", "chart")

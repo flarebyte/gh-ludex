@@ -36,5 +36,4 @@ go.work.sum
 
 /gh-ludex
 
-# Thoth pipeline diagnostics
-/temp/pipeline-*-maat.json
+temp/

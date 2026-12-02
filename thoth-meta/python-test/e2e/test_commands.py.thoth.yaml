@@ -3,17 +3,14 @@ meta:
   class_list:
     - CommandsTest
   function_list:
-    - CommandsTest.test_nested_executions_and_retention.event
     - CommandsTest.test_nested_executions_and_retention.execution
     - CommandsTest.test_nested_executions_and_retention.run
-    - CommandsTest.test_nested_executions_and_retention.write
   import_files_list:
     - json
     - os
-    - pathlib
-    - shutil
     - subprocess
     - tempfile
+    - test_support
     - unittest
   language: python
   method_list:
