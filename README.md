@@ -1,15 +1,23 @@
 # gh-ludex
-Session telemetry for Codex CLI
+
+Ludex is a GitHub CLI extension that reports file activity, token usage,
+and command executions from local Codex sessions for the current project.
 
 ## Build locally
 
-From the checkout, build the native executable and install it as a local
-GitHub CLI extension.
+Source builds require Git, GitHub CLI, and Go 1.24 or newer. From the
+Ludex checkout, build and install the native executable.
 
 ```sh
 go build -o gh-ludex ./cmd/gh-ludex
 gh extension install .
-gh ludex --help
+```
+
+Reports require Codex on your PATH and readable local session history.
+From the checkout you want to inspect, check what's available.
+
+```sh
+gh ludex audit
 ```
 
 With the Flarebyte extension installed, `gh flarebyte build` builds the
@@ -31,9 +39,13 @@ release before retrying. The workflow rejects existing tags and releases.
 
 `gh ludex audit` reports on sessions returned by the local Codex App Server.
 Codex 0.173.0 omits indexed sessions whose rollout files are missing, so
-those sessions do not count toward the recent window. If checkout scope
-cannot be resolved for any candidate and there are no confirmed matches,
+those sessions do not count toward the recent window. When there are no
+confirmed matches and at least one candidate's checkout scope is unresolved,
 the audit reports unknown counts.
+
+Report offsets range from `0` for the latest indexed project session to
+`-9` for the tenth most recent. When history is incomplete, reports preserve
+available results and include warnings about gaps.
 
 ## File activity
 
@@ -60,13 +72,8 @@ log. The command text is shown, and recorded output stays out of the report.
 Token estimates use a local tokenizer for supported recorded models when
 retained text is at most 8 KiB.
 
-## Source metadata
+## Contributing
 
-Thoth summarizes Go source, Go tests, and Python subprocess tests in
-[`thoth-meta/`](thoth-meta/). From the repository root, run
-`gh flarebyte meta` to refresh the YAML. The pipelines use Flarebyte,
-Thoth, Maat, Node.js 24+, and npm.
-
-Use `gh arrow sync --dry-run` to preview pipeline updates from the
-Baldrick Reserve, then `gh arrow sync` to apply them. These pipeline
-copies were verified against a local Reserve checkout.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for local checks and routine
+maintenance, and the [generated design](doc/design/gh-ludex.md) for the
+project specification.

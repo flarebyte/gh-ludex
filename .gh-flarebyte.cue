@@ -24,7 +24,7 @@ repository: {
     squashMerge: true
     deleteBranchOnMerge: true
   }
-  topics: ["flarebyte-tooling", "status-design"]
+  topics: ["flarebyte-tooling", "status-in-development"]
   labels: [
     {name: "bug", color: "d73a4a", description: "Something isn't working"},
     {name: "documentation", color: "0075ca", description: "Improvements or additions to documentation"},
