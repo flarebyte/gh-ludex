@@ -20,6 +20,7 @@ meta:
     - serverClose
     - serverList
     - servercall
+    - threadSourceUnmarshalJSON
   purpose: Communicate with the local Codex executable and App Server.
   responsibilities:
     - Probe the installed CLI version with a timeout.

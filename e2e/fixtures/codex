@@ -42,10 +42,17 @@ for line in sys.stdin:
             result = dict(data=[], nextCursor="next")
         else:
             assert cursor == "next"
-            count = {"ready": 2, "partial": 3, "unreadable": 1, "unknown-count": 1}.get(scenario, 0)
+            count = {"ready": 2, "partial": 3, "unreadable": 1, "unknown-count": 1, "unresolved-scope": 1}.get(scenario, 0)
             rows = [dict(id=str(i), cwd=os.getcwd(), path=str(home / "sessions" / f"{i}.jsonl"),
                          updatedAt=100-i, source="cli", parentThreadId=None, ephemeral=False,
                          preview="private fixture prompt") for i in range(count)]
+            if scenario == "unresolved-scope":
+                rows[0]["cwd"] = str(home / "deleted-checkout")
+            if scenario == "ready":
+                rows.append(dict(rows[-1], id="custom", source={"custom": "fixture"}))
             result = dict(data=rows, nextCursor=None)
     print(json.dumps(dict(method="fixture/notification")), flush=True)
-    print(json.dumps(dict(id=request["id"], result=result)), flush=True)
+    response = json.dumps(dict(id=request["id"], result=result))
+    if scenario == "ready":
+        response = response.replace('"source": "cli"', r'"source": "\u0063li"')
+    print(response, flush=True)

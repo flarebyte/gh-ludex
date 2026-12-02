@@ -90,6 +90,11 @@ func inspect(ctx context.Context) report {
 		return result
 	}
 	matching := len(window)
+	if matching == 0 && indeterminate {
+		reason := "session_scope_indeterminate"
+		result.ProjectSessions.Reason = &reason
+		return result
+	}
 	readable := 0
 	result.ProjectSessions.MatchingCount = &matching
 	if matching == 0 {

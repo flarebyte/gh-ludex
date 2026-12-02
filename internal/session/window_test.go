@@ -7,7 +7,7 @@ import (
 )
 
 func indexedThread(id string, timestamp int64) Thread {
-	return Thread{ID: id, CWD: "/project", UpdatedAt: &timestamp, Source: []byte(`"cli"`)}
+	return Thread{ID: id, CWD: "/project", UpdatedAt: &timestamp, Source: cliSource}
 }
 
 func TestWindowOrdersCutoffTiesAcrossPages(t *testing.T) {
@@ -16,7 +16,7 @@ func TestWindowOrdersCutoffTiesAcrossPages(t *testing.T) {
 		tied = append(tied, indexedThread(fmt.Sprintf("%02d", i), 100))
 	}
 	nonCLI := indexedThread("exec", 101)
-	nonCLI.Source = []byte(`"exec"`)
+	nonCLI.Source = "exec"
 	child := indexedThread("child", 101)
 	child.ParentThreadID = "01"
 	other := indexedThread("other", 101)

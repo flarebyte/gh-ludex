@@ -13,13 +13,31 @@ import (
 )
 
 type Thread struct {
-	ID             string          `json:"id"`
-	CWD            string          `json:"cwd"`
-	Path           string          `json:"path"`
-	Source         json.RawMessage `json:"source"`
-	ParentThreadID string          `json:"parentThreadId"`
-	UpdatedAt      *int64          `json:"updatedAt"`
-	Ephemeral      bool            `json:"ephemeral"`
+	ID             string       `json:"id"`
+	CWD            string       `json:"cwd"`
+	Path           string       `json:"path"`
+	Source         threadSource `json:"source"`
+	ParentThreadID string       `json:"parentThreadId"`
+	UpdatedAt      *int64       `json:"updatedAt"`
+	Ephemeral      bool         `json:"ephemeral"`
+}
+
+type threadSource string
+
+const cliSource threadSource = "cli"
+
+func (source *threadSource) UnmarshalJSON(data []byte) error {
+	// Codex represents custom and subagent sources as objects.
+	if len(data) > 0 && data[0] == '{' {
+		*source = ""
+		return nil
+	}
+	var name string
+	if err := json.Unmarshal(data, &name); err != nil {
+		return err
+	}
+	*source = threadSource(name)
+	return nil
 }
 
 type Page struct {

@@ -56,6 +56,7 @@ class AuditTest(unittest.TestCase):
         for scenario, copies, exit_code, status, reason, matching, readable in [
             ("ready", 2, 0, "ready", None, 2, 2),
             ("partial", 1, 0, "ready", None, 3, 1),
+            ("unresolved-scope", 0, 1, "unknown", "session_scope_indeterminate", None, None),
             ("empty", 0, 1, "unavailable", "no_matching_sessions", 0, 0),
             ("unreadable", 0, 1, "unavailable", "no_readable_sessions", 1, 0),
             ("unknown-count", 0, 1, "unknown", "history_unavailable", 1, None),
@@ -77,7 +78,11 @@ class AuditTest(unittest.TestCase):
                                reason=codex_reason, version=None if codex_reason else "codex-cli 0.173.0"),
                     projectSessions=dict(status=status, reason=reason, matchingSessionCount=matching,
                                          readableSessionCount=readable),
-                    warnings=[dict(code="session_unreadable")] if scenario in ("partial", "unreadable") else [],
+                    warnings=[dict(code=code)] if (code := {
+                        "partial": "session_unreadable",
+                        "unreadable": "session_unreadable",
+                        "unresolved-scope": "session_scope_indeterminate",
+                    }.get(scenario)) else [],
                 ))
 
     def test_help_and_usage_without_codex(self):

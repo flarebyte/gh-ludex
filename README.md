@@ -1,6 +1,14 @@
 # gh-ludex
 Session telemetry for Codex CLI
 
+## Session audit
+
+`gh ludex audit` reports on sessions returned by the local Codex App Server.
+Codex 0.173.0 omits indexed sessions whose rollout files are missing, so
+those sessions do not count toward the recent window. If checkout scope
+cannot be resolved for any candidate and there are no confirmed matches,
+the audit reports unknown counts.
+
 ## Source metadata
 
 Thoth summarizes Go source, Go tests, and Python subprocess tests in
