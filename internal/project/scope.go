@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 type identity struct {
@@ -35,6 +36,7 @@ func canonicalDirectory(path string) (string, error) {
 
 func identify(ctx context.Context, dir string) (identity, error) {
 	cmd := exec.CommandContext(ctx, "git", "-C", dir, "rev-parse", "--show-toplevel")
+	cmd.WaitDelay = 100 * time.Millisecond
 	for _, variable := range os.Environ() {
 		if !strings.HasPrefix(variable, "GIT_") && !strings.HasPrefix(variable, "LC_ALL=") {
 			cmd.Env = append(cmd.Env, variable)

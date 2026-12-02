@@ -2,6 +2,7 @@ package project
 
 import (
 	"context"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -45,5 +46,18 @@ func TestCheckoutScope(t *testing.T) {
 	}
 	if _, err := match(filepath.Join(repo, "deleted")); err == nil {
 		t.Error("expected indeterminate scope for deleted path")
+	}
+}
+
+// Git can exit successfully while a descendant still holds its stdout open.
+func TestIdentifyBoundsInheritedOutput(t *testing.T) {
+	dir := t.TempDir()
+	git := filepath.Join(dir, "git")
+	if err := os.WriteFile(git, []byte("#!/bin/sh\n/bin/sleep 1 &\n"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir)
+	if _, err := identify(context.Background(), dir); !errors.Is(err, exec.ErrWaitDelay) {
+		t.Fatalf("identify error = %v, want %v", err, exec.ErrWaitDelay)
 	}
 }

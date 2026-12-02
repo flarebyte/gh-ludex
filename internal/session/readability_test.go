@@ -43,6 +43,7 @@ func TestReadableRequiresMatchingLocalMetadata(t *testing.T) {
 		{"directory", root, false},
 		{"missing", filepath.Join(root, "missing.jsonl"), false},
 		{"symlink outside sessions", alias, false},
+		{"symlink outside sessions with trailing separator", alias + string(filepath.Separator), false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := Readable(home, Thread{ID: "root", Path: tc.path}); got != tc.want {

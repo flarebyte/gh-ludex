@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"strings"
 	"syscall"
 )
 
@@ -35,15 +34,27 @@ func Readable(home string, thread Thread) bool {
 		return false
 	}
 	root := filepath.Join(home, "sessions")
+	// Rel cleans the name, including any trailing separator, before the rooted open.
 	relative, err := filepath.Rel(root, path)
-	if err != nil || relative == "." || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
+	if err != nil || relative == "." || !filepath.IsLocal(relative) {
 		return false
 	}
-	info, err := os.Stat(path)
+	homeRoot, err := os.OpenRoot(home)
+	if err != nil {
+		return false
+	}
+	defer homeRoot.Close()
+	sessions, err := homeRoot.OpenRoot("sessions")
+	if err != nil {
+		return false
+	}
+	defer sessions.Close()
+
+	info, err := sessions.Stat(relative)
 	if err != nil || !info.Mode().IsRegular() {
 		return false
 	}
-	file, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NONBLOCK|syscall.O_NOFOLLOW, 0)
+	file, err := sessions.OpenFile(relative, os.O_RDONLY|syscall.O_NONBLOCK|syscall.O_NOFOLLOW, 0)
 	if err != nil {
 		return false
 	}

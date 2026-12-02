@@ -10,7 +10,6 @@ meta:
     - encoding/json
     - os
     - path/filepath
-    - strings
     - syscall
   language: go
   purpose: Verify that an indexed rollout starts with readable metadata for its session.
