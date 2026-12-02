@@ -28,8 +28,9 @@ checksums under `build/`.
 
 Update `main.project.yaml` with an unused version and merge it to the
 default branch. Run **Manual release** from that branch in GitHub Actions.
-The workflow tests the selected commit and publishes the macOS ARM64 and
-Linux AMD64 extension binaries with SHA-256 checksums.
+The workflow tests the selected commit on Linux and publishes the macOS ARM64
+and Linux AMD64 extension binaries with SHA-256 checksums. Pull request CI
+tests the extension natively on macOS ARM64.
 
 After the first release, install it with `gh extension install flarebyte/gh-ludex`.
 If publishing fails after the tag is created, inspect the tag and any draft

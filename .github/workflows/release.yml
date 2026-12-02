@@ -13,7 +13,7 @@ concurrency:
 jobs:
   build:
     name: Verify and build release assets
-    runs-on: macos-15
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
       tag: ${{ steps.version.outputs.tag }}
@@ -55,12 +55,12 @@ jobs:
           mkdir "$ASSET_DIR"
           CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -o "$ASSET_DIR/gh-ludex-darwin-arm64" ./cmd/gh-ludex
           CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o "$ASSET_DIR/gh-ludex-linux-amd64" ./cmd/gh-ludex
-          cp "$ASSET_DIR/gh-ludex-darwin-arm64" gh-ludex
+          cp "$ASSET_DIR/gh-ludex-linux-amd64" gh-ludex
           gh extension install .
           gh ludex --help
           gh ludex audit --help
           cd "$ASSET_DIR"
-          shasum -a 256 gh-ludex-darwin-arm64 gh-ludex-linux-amd64 > checksums.txt
+          sha256sum gh-ludex-darwin-arm64 gh-ludex-linux-amd64 > checksums.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-assets
