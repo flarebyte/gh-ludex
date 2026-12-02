@@ -8,7 +8,6 @@ meta:
     - elapsed
     - flushActivities
     - hasUsageInfo
-    - isCommandName
     - newRow
     - requestRow
     - summarizeGroup

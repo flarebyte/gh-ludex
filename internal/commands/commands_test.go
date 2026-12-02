@@ -34,7 +34,7 @@ func event(id, thread string, full *string, body *string) session.Observation {
 	o := session.Observation{
 		ThreadID: thread, CallID: id, EventKind: "exec_command_end", Name: "exec_command",
 		Model: "gpt-5.4",
-		Payload: raw(commandEvent{Command: []string{"printf", "%s", "one two"}, Status: "completed",
+		Payload: raw(session.CommandCompletion{Command: []string{"printf", "%s", "one two"}, Status: "completed",
 			CWD: "file:///app", AggregatedOutput: full}),
 	}
 	if body != nil {
@@ -159,11 +159,11 @@ func TestTokenizerReferenceVectorsAndBound(t *testing.T) {
 func TestExecutionEvidenceExcludesInteractionsAndDeclines(t *testing.T) {
 	interaction := session.Observation{
 		ThreadID: "root", CallID: "poll", EventKind: "exec_command_end",
-		Payload: raw(commandEvent{Command: []string{"sh"}, Status: "completed", Source: "unified_exec_interaction"}),
+		Payload: raw(session.CommandCompletion{Command: []string{"sh"}, Status: "completed", Source: "unified_exec_interaction"}),
 	}
 	declined := session.Observation{
 		ThreadID: "root", CallID: "declined", EventKind: "exec_command_end",
-		Payload: raw(commandEvent{Command: []string{"sh"}, Status: "declined"}),
+		Payload: raw(session.CommandCompletion{Command: []string{"sh"}, Status: "declined"}),
 	}
 	outcome := session.Observation{
 		ThreadID: "root", CallID: "failed", Name: "exec_command", Arguments: raw(map[string]string{"cmd": "printf x"}),
@@ -232,5 +232,22 @@ func TestExecutionDisputesDoNotChooseFirstRecord(t *testing.T) {
 		if len(got.Commands) != 0 || !slices.Contains(got.Warnings, "command_record_conflict") {
 			t.Fatalf("disputed execution was emitted: %+v", got)
 		}
+	}
+}
+
+func TestBuildBoundsEscapedCommandRows(t *testing.T) {
+	first := event("first", "root", nil, nil)
+	oversized := event("second", "root", nil, nil)
+	oversized.Arguments = raw(map[string]string{"cmd": strings.Repeat("<", 100)})
+	history := session.History{Observations: []session.Observation{first, oversized}}
+	small := Build(context.Background(), report.Envelope{}, session.History{Observations: history.Observations[:1]})
+	limit := len(raw(small.Commands[0])) + 200
+	got := build(context.Background(), report.Envelope{}, history, limit)
+	if len(got.Commands) != 1 || got.Commands[0].Command != small.Commands[0].Command ||
+		!slices.Contains(got.Warnings, "command_report_size_limit") {
+		t.Fatalf("size limit did not preserve a partial report: %+v", got)
+	}
+	if len(raw(got.Commands)) > limit+1 {
+		t.Fatalf("command array exceeded its byte budget")
 	}
 }

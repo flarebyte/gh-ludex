@@ -325,13 +325,9 @@ func classifyActivity(event session.Observation) (string, string) {
 		}
 		return "edit", "Attempted a file edit"
 	}
-	if event.EventKind == "exec_command_end" || isCommandName(event.Name) {
-		var command struct {
-			Actions []struct {
-				Type string `json:"type"`
-			} `json:"parsed_cmd"`
-		}
-		if json.Unmarshal(event.Payload, &command) == nil && len(command.Actions) != 0 {
+	if event.EventKind == "exec_command_end" || session.ShellTool(event.Name) {
+		command, ok := event.CommandCompletion()
+		if ok && len(command.Actions) != 0 {
 			readOnly := true
 			for _, action := range command.Actions {
 				readOnly = readOnly && action.Type == "read"
@@ -349,15 +345,6 @@ func classifyActivity(event session.Observation) (string, string) {
 		return "tool", "Observed a tool call or result"
 	}
 	return "", ""
-}
-
-func isCommandName(name string) bool {
-	switch name {
-	case "exec_command", "shell", "shell_command", "local_shell", "run_command":
-		return true
-	default:
-		return false
-	}
 }
 
 func newRow(id, agent string, turn *localTurn, at *time.Time, kind, description string) timedRow {

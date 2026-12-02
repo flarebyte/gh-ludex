@@ -1,6 +1,7 @@
 locator: internal/commands/commands_test.go
 meta:
   function_list:
+    - TestBuildBoundsEscapedCommandRows
     - TestBuildDistinctExecutionsAndOutput
     - TestBuildKeepsIndependentEvidenceAroundCaptureConflicts
     - TestCaptureOmissionMarkerIsNotMeasuredAsText

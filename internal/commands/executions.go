@@ -31,17 +31,14 @@ type Report struct {
 	Commands []Execution `json:"commands"`
 }
 
-type commandEvent struct {
-	Command          []string `json:"command"`
-	CWD              string   `json:"cwd"`
-	Status           string   `json:"status"`
-	ExitCode         *int     `json:"exit_code"`
-	AggregatedOutput *string  `json:"aggregated_output"`
-	Source           string   `json:"source"`
-	InteractionInput *string  `json:"interaction_input"`
-}
+// Bound JSON expansion across the command array. Envelope metadata is separate.
+const maxCommandRowsBytes = 8 << 20
 
 func Build(ctx context.Context, envelope report.Envelope, history session.History) Report {
+	return build(ctx, envelope, history, maxCommandRowsBytes)
+}
+
+func build(ctx context.Context, envelope report.Envelope, history session.History, budget int) Report {
 	result := Report{Envelope: envelope, Commands: []Execution{}}
 	if result.Warnings == nil {
 		result.Warnings = []string{}
@@ -66,6 +63,17 @@ func Build(ctx context.Context, envelope report.Envelope, history session.Histor
 		if !ok {
 			continue
 		}
+		// Check large strings before encoding and charge the actual escaped JSON size.
+		if len(row.Command)+len(row.ThreadID)+len(row.CWD) > budget {
+			result.warn("command_report_size_limit")
+			break
+		}
+		encoded, err := json.Marshal(row)
+		if err != nil || len(encoded)+1 > budget {
+			result.warn("command_report_size_limit")
+			break
+		}
+		budget -= len(encoded) + 1
 		seen[id] = true
 		at := observation.StartedAt
 		if at == nil {
@@ -93,10 +101,8 @@ func (r *Report) warn(code string) {
 }
 
 func (r *Report) execution(observation session.Observation) (Execution, bool) {
-	knownTool := shellTool(observation.Name)
-	var event commandEvent
-	hasEvent := observation.EventKind == "exec_command_end" &&
-		json.Unmarshal(observation.Payload, &event) == nil
+	knownTool := session.ShellTool(observation.Name)
+	event, hasEvent := observation.CommandCompletion()
 	conflicts := observation.CommandConflicts
 	if conflicts.Any() || observation.ConflictingOutput {
 		r.warn("command_record_conflict")
@@ -114,7 +120,11 @@ func (r *Report) execution(observation session.Observation) (Execution, bool) {
 	if !hasEvent && (!knownTool || !retained.launched) {
 		return Execution{}, false
 	}
-	command := recordedCommand(observation.Arguments)
+	args := observation.CommandArguments()
+	command := args.Text
+	if command == "" {
+		command = quoteCommand(args.Argv)
+	}
 	if command == "" && !conflicts.Command {
 		command = quoteCommand(event.Command)
 	}
@@ -135,14 +145,14 @@ func (r *Report) execution(observation session.Observation) (Execution, bool) {
 	if observation.AgentRole != "" {
 		row.AgentRole = &observation.AgentRole
 	}
-	if hasEvent && !conflicts.Capture && event.hasCompletedCapture() {
+	if hasEvent && !conflicts.Capture && hasCompletedCapture(event) {
 		row.OutputBytes = completeOutputBytes(event.AggregatedOutput)
 	}
 	r.measure(&row, retained, event.AggregatedOutput, observation.Model)
 	return row, true
 }
 
-func (event commandEvent) hasCompletedCapture() bool {
+func hasCompletedCapture(event session.CommandCompletion) bool {
 	if event.Status == "interrupted" || event.Status == "in_progress" {
 		return false
 	}
@@ -153,16 +163,7 @@ func (event commandEvent) hasCompletedCapture() bool {
 	return event.Status == "completed"
 }
 
-func shellTool(name string) bool {
-	switch name {
-	case "exec_command", "shell_command", "shell", "local_shell", "run_command":
-		return true
-	default:
-		return false
-	}
-}
-
-func observedOutcome(event commandEvent, framed string) string {
+func observedOutcome(event session.CommandCompletion, framed string) string {
 	switch event.Status {
 	case "declined", "interrupted":
 		return event.Status
@@ -178,28 +179,6 @@ func observedOutcome(event commandEvent, framed string) string {
 		return event.Status
 	}
 	return framed
-}
-
-func recordedCommand(raw json.RawMessage) string {
-	var fields struct {
-		Cmd     string          `json:"cmd"`
-		Command json.RawMessage `json:"command"`
-	}
-	if json.Unmarshal(raw, &fields) != nil {
-		return ""
-	}
-	if fields.Cmd != "" {
-		return fields.Cmd
-	}
-	var command string
-	if json.Unmarshal(fields.Command, &command) == nil && command != "" {
-		return command
-	}
-	var argv []string
-	if json.Unmarshal(fields.Command, &argv) == nil {
-		return quoteCommand(argv)
-	}
-	return ""
 }
 
 // quoteCommand preserves the argument boundaries of recorded argv.

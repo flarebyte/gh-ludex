@@ -1,11 +1,16 @@
 locator: internal/session/appserver_test.go
 meta:
   function_list:
+    - TestDescendantsPreservesPagesBeforeCursorLoop
     - TestVersionDeadlineWithInheritedStdout
   import_files_list:
+    - bufio
+    - bytes
     - context
+    - encoding/json
     - os
     - path/filepath
+    - strings
     - testing
     - time
   language: go

@@ -1,0 +1,10 @@
+locator: internal/session/command_test.go
+meta:
+  function_list:
+    - TestCommandArgumentsDecodesTextArgvAndDirectory
+    - TestCommandCompletionDecodesSharedFields
+  import_files_list:
+    - encoding/json
+    - reflect
+    - testing
+  language: go

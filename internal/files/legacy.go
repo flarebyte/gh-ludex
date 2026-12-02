@@ -23,27 +23,11 @@ func classifyLegacyCommand(observation session.Observation) evidence {
 	if json.Unmarshal(observation.Output, &output) != nil || !execResult.MatchString(output) {
 		return found
 	}
-	var arguments struct {
-		Cmd              string          `json:"cmd"`
-		Command          json.RawMessage `json:"command"`
-		Workdir          string          `json:"workdir"`
-		WorkingDirectory string          `json:"working_directory"`
+	args := observation.CommandArguments()
+	if args.CWD != "" {
+		found.cwd = args.CWD
 	}
-	if json.Unmarshal(observation.Arguments, &arguments) != nil {
-		return found
-	}
-	if arguments.Workdir != "" {
-		found.cwd = arguments.Workdir
-	} else if arguments.WorkingDirectory != "" {
-		found.cwd = arguments.WorkingDirectory
-	}
-	command := arguments.Cmd
-	var argv []string
-	if command == "" && json.Unmarshal(arguments.Command, &command) != nil {
-		if json.Unmarshal(arguments.Command, &argv) != nil {
-			return found
-		}
-	}
+	command, argv := args.Text, args.Argv
 	if len(argv) == 0 {
 		if !literalCommand.MatchString(command) {
 			return found

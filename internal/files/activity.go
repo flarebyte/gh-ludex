@@ -37,18 +37,6 @@ type evidence struct {
 	incomplete bool
 }
 
-type recordedPath struct {
-	Type string `json:"type"`
-	Path string `json:"path"`
-}
-
-type commandEvent struct {
-	CWD       string         `json:"cwd"`
-	ParsedCmd []recordedPath `json:"parsed_cmd"`
-	Status    string         `json:"status"`
-	ExitCode  *int           `json:"exit_code"`
-}
-
 type patchChange struct {
 	Type     string `json:"type"`
 	MovePath string `json:"move_path"`
@@ -110,20 +98,19 @@ func classify(observation session.Observation) evidence {
 	case "patch_apply_end":
 		return classifyPatchEvent(observation)
 	}
-	switch observation.Name {
-	case "exec_command", "shell", "shell_command", "local_shell":
+	if session.ShellTool(observation.Name) && observation.Name != "run_command" {
 		return classifyLegacyCommand(observation)
-	case "apply_patch":
-		return classifyLegacyPatch(observation)
-	default:
-		return evidence{}
 	}
+	if observation.Name == "apply_patch" {
+		return classifyLegacyPatch(observation)
+	}
+	return evidence{}
 }
 
 func classifyCommandEvent(observation session.Observation) evidence {
 	found := evidence{cwd: observation.CWD, unresolved: unresolvedShell, incomplete: true}
-	var event commandEvent
-	if json.Unmarshal(observation.Payload, &event) != nil {
+	event, ok := observation.CommandCompletion()
+	if !ok {
 		return found
 	}
 	if event.CWD != "" {
@@ -136,8 +123,8 @@ func classifyCommandEvent(observation session.Observation) evidence {
 	if event.ExitCode == nil && !isSuccess(observation.Success) {
 		return found
 	}
-	found.incomplete = len(event.ParsedCmd) == 0
-	for _, command := range event.ParsedCmd {
+	found.incomplete = len(event.Actions) == 0
+	for _, command := range event.Actions {
 		if command.Type == "read" && command.Path != "" {
 			found.reads = append(found.reads, command.Path)
 		} else {

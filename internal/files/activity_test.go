@@ -39,7 +39,7 @@ func TestAggregateCountsNormalizedEvidenceAcrossThreads(t *testing.T) {
 			ThreadID: "child", CallID: "read", EventKind: "exec_command_end",
 			Payload: eventPayload(t, map[string]any{
 				"cwd": cwdURI, "status": "completed", "exit_code": 0,
-				"parsed_cmd": []recordedPath{{Type: "read", Path: "../empty.txt"}, {Type: "read", Path: outside}, {Type: "unknown"}},
+				"parsed_cmd": []session.CommandAction{{Type: "read", Path: "../empty.txt"}, {Type: "read", Path: outside}, {Type: "unknown"}},
 			}),
 		},
 		{

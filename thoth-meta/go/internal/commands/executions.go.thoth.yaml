@@ -2,10 +2,10 @@ locator: internal/commands/executions.go
 meta:
   function_list:
     - Build
+    - build
+    - hasCompletedCapture
     - observedOutcome
     - quoteCommand
-    - recordedCommand
-    - shellTool
   import_files_list:
     - context
     - encoding/json
@@ -17,6 +17,5 @@ meta:
     - time
   language: go
   method_list:
-    - commandEventhasCompletedCapture
     - reportexecution
     - reportwarn

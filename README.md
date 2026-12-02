@@ -70,7 +70,8 @@ Run `gh ludex commands --session 0` for recorded shell and script
 executions, including output size and retention where supported by the
 log. The command text is shown, and recorded output stays out of the report.
 Token estimates use a local tokenizer for supported recorded models when
-retained text is at most 8 KiB.
+retained text is at most 8 KiB. Command reports include a warning when
+the 8 MiB limit for encoded command rows is reached.
 
 ## Contributing
 
