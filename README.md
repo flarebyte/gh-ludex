@@ -3,14 +3,18 @@
 Ludex is a GitHub CLI extension that reports file activity, token usage,
 and command executions from local Codex sessions for the current project.
 
-## Build locally
+## Install and upgrade
 
-Source builds require Git, GitHub CLI, and Go 1.24 or newer. From the
-Ludex checkout, build and install the native executable.
+Install Ludex with GitHub CLI.
 
 ```sh
-go build -o gh-ludex ./cmd/gh-ludex
-gh extension install .
+gh extension install flarebyte/gh-ludex
+```
+
+To upgrade an existing installation, run the following command.
+
+```sh
+gh extension upgrade ludex
 ```
 
 Reports require Codex on your PATH and readable local session history.
@@ -20,10 +24,6 @@ From the checkout you want to inspect, check what's available.
 gh ludex audit
 ```
 
-With the Flarebyte extension installed, `gh flarebyte build` builds the
-macOS ARM64 and Linux AMD64 distribution artifacts and writes SHA-256
-checksums under `build/`.
-
 ## Release
 
 Update `main.project.yaml` with an unused version and merge it to the
@@ -32,7 +32,6 @@ The workflow tests the selected commit on Linux and publishes the macOS ARM64
 and Linux AMD64 extension binaries with SHA-256 checksums. Pull request CI
 tests the extension natively on macOS ARM64.
 
-After the first release, install it with `gh extension install flarebyte/gh-ludex`.
 If publishing fails after the tag is created, inspect the tag and any draft
 release before retrying. The workflow rejects existing tags and releases.
 
