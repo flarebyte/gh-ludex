@@ -33,7 +33,8 @@ func TestLoadPreservesSelectedMetadataOnDescendantFailure(t *testing.T) {
 	if err := os.WriteFile(path, []byte(`{"type":"session_meta","payload":{"id":"root","git":{"commit_hash":"fixture-commit"}}}`+"\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("LUDEX_TEST_LIST", fmt.Sprintf(`{"data":[{"id":"root","cwd":%q,"path":%q,"source":"cli","createdAt":100,"updatedAt":220}]}`, cwd, path))
+	t.Setenv("LUDEX_TEST_LIST", fmt.Sprintf(`{"data":[{"id":"root","cwd":%q,"path":%q,"source":"vscode","createdAt":100,"updatedAt":220}]}`, cwd, path))
+	t.Setenv("LUDEX_TEST_OTHER_SOURCES", fmt.Sprintf(`{"data":[{"cwd":%q,"source":"exec"},{"cwd":%q,"source":"mcp"},{"cwd":%q,"source":"exec"},{"cwd":%q,"source":{"subAgent":"review"}}]}`, cwd, cwd, cwd, home))
 	t.Setenv("LUDEX_TEST_DESCENDANTS", "null")
 	envelope, _, failure := Load(context.Background(), 0)
 	if failure != nil || envelope.Session.ID != "root" || envelope.Session.DurationMS == nil ||
@@ -56,7 +57,8 @@ func TestLoadPreservesSelectedMetadataOnDescendantFailure(t *testing.T) {
 		Error         DiscoveryError
 	}
 	if err := json.Unmarshal(output.Bytes(), &body); err != nil || body.SchemaVersion != 1 ||
-		body.Error.Code != "session_offset_unavailable" {
+		body.Error.Code != "session_offset_unavailable" ||
+		!strings.HasSuffix(body.Error.Message, "Other indexed Codex session sources found in this checkout: appServer, exec.") {
 		t.Fatalf("unexpected error JSON %s: %v", output.String(), err)
 	}
 }

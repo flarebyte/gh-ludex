@@ -10,7 +10,7 @@ meta:
     - errors
     - sort
   language: go
-  purpose: Select the ten newest eligible CLI sessions for a checkout.
+  purpose: Select the ten newest eligible cli or vscode sessions for a checkout.
   responsibilities:
     - Read index pages until exhaustion or a timestamp older than the cutoff.
     - Filter by checkout and session eligibility, deduplicate, and order ties by thread ID.

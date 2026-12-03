@@ -33,7 +33,7 @@ func Window(ctx context.Context, list func(string) (Page, error), matches func(s
 			if len(selected) == windowSize && *thread.UpdatedAt < *selected[windowSize-1].UpdatedAt {
 				return selected, indeterminate, nil
 			}
-			if thread.Source != cliSource || thread.ParentThreadID != "" || thread.Ephemeral {
+			if !thread.Source.interactive() || thread.ParentThreadID != "" || thread.Ephemeral {
 				continue
 			}
 			if thread.ID == "" {

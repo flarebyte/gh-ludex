@@ -14,6 +14,7 @@ meta:
     - io
     - os/exec
     - regexp
+    - sort
     - strings
     - time
   language: go
@@ -21,10 +22,12 @@ meta:
     - serverClose
     - serverDescendants
     - serverList
+    - serverOtherSources
     - servercall
     - serverlist
     - threadSourceUnmarshalJSON
+    - threadSourceinteractive
   purpose: Communicate with the local Codex executable and App Server.
   responsibilities:
     - Probe the installed CLI version with a timeout.
-    - Read pages of CLI session metadata through index-only JSON-RPC requests.
+    - Read indexed session metadata for interactive discovery, descendants, and source diagnostics.
