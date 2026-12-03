@@ -21,7 +21,6 @@ func TestUsageRoutesOutput(t *testing.T) {
 		{[]string{"tokens", "--help"}, 0, "--format"},
 		{[]string{"unknown"}, 2, "unknown command"},
 		{[]string{"audit", "extra"}, 2, "unexpected argument"},
-		{[]string{"files"}, 2, "--session is required"},
 		{[]string{"commands", "--session", "-10"}, 2, "between -9 and 0"},
 		{[]string{"tokens", "--session", "0", "--format", "bad"}, 2, "invalid --format"},
 		{[]string{"files", "--session", "abc"}, 2, "invalid value"},
@@ -71,7 +70,7 @@ func TestReportDispatchPropagatesOutputFailures(t *testing.T) {
 		{[]string{"tokens", "--format", "table"}, "No recorded token activity."},
 		{[]string{"tokens", "--format", "chart"}, "No recorded turn usage is available."},
 	} {
-		args := append(tc.extra, "--session", "0")
+		args := tc.extra
 		var stdout, stderr bytes.Buffer
 		if status := run(args, &stdout, &stderr); status != 0 || stderr.Len() != 0 ||
 			!strings.Contains(stdout.String(), tc.content) {

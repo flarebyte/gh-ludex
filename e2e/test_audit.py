@@ -92,7 +92,7 @@ class AuditTest(unittest.TestCase):
             self.assertIn("Usage:", result.stdout)
             self.assertEqual(result.stderr, "")
         for command in ("tokens", "files", "commands"):
-            for offset in ([], ["--session", "1"], ["--session", "-10"]):
+            for offset in (["--session"], ["--session", "1"], ["--session", "-10"]):
                 result = self.invoke([command, *offset])
                 self.assertEqual(result.returncode, 2)
                 self.assertTrue(result.stderr)

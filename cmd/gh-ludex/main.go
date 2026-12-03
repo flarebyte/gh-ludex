@@ -66,7 +66,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	session := 0
 	format := "json"
 	if name != "audit" {
-		flags.IntVar(&session, "session", session, "Required session offset (0 for latest, -1 for previous, down to -9).")
+		flags.IntVar(&session, "session", session, "Session offset (default 0 for latest, -1 for previous, down to -9).")
 	}
 	if name == "tokens" {
 		flags.StringVar(&format, "format", format, "Output format: json, table, or chart (default json).")
@@ -83,15 +83,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "gh ludex %s: unexpected argument %q.\n", name, flags.Arg(0))
 		return 2
 	}
-	if name != "audit" {
-		if !hasSessionFlag(flags) {
-			fmt.Fprintf(stderr, "gh ludex %s: --session is required.\n", name)
-			return 2
-		}
-		if session < -9 || session > 0 {
-			fmt.Fprintf(stderr, "gh ludex %s: --session must be between -9 and 0.\n", name)
-			return 2
-		}
+	if session < -9 || session > 0 {
+		fmt.Fprintf(stderr, "gh ludex %s: --session must be between -9 and 0.\n", name)
+		return 2
 	}
 	if name == "tokens" && format != "json" && format != "table" && format != "chart" {
 		fmt.Fprintf(stderr, "gh ludex tokens: invalid --format %q. Use json, table, or chart.\n", format)
@@ -146,22 +140,12 @@ func runReport(name, format string, offset int, stdout io.Writer) int {
 	return 0
 }
 
-func hasSessionFlag(flags *flag.FlagSet) bool {
-	found := false
-	flags.Visit(func(f *flag.Flag) {
-		if f.Name == "session" {
-			found = true
-		}
-	})
-	return found
-}
-
 func printCommandHelp(w io.Writer, name, description string) {
 	fmt.Fprintln(w, description)
 	fmt.Fprintln(w)
 	fmt.Fprintf(w, "Usage:\n  gh ludex %s", name)
 	if name != "audit" {
-		fmt.Fprint(w, " --session <number>")
+		fmt.Fprint(w, " [--session <number>]")
 	}
 	if name == "tokens" {
 		fmt.Fprint(w, " [--format <format>]")
@@ -169,12 +153,12 @@ func printCommandHelp(w io.Writer, name, description string) {
 	fmt.Fprintln(w, "\n\nFlags:")
 	fmt.Fprintln(w, "  --help       Show help")
 	if name != "audit" {
-		fmt.Fprintln(w, "  --session    Required offset. Use 0 for latest, -1 for previous, down to -9.")
+		fmt.Fprintln(w, "  --session    Defaults to 0 (latest). Use -1 for previous, down to -9.")
 	}
 	if name == "tokens" {
 		fmt.Fprintln(w, "  --format     json (default), table, or chart")
 	}
 	if name != "audit" {
-		fmt.Fprintf(w, "\nExamples:\n  gh ludex %s --session 0\n  gh ludex %s --session -1\n", name, name)
+		fmt.Fprintf(w, "\nExamples:\n  gh ludex %s\n  gh ludex %s --session -1\n", name, name)
 	}
 }

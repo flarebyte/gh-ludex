@@ -44,12 +44,12 @@ confirmed matches and at least one candidate's checkout scope is unresolved,
 the audit reports unknown counts.
 
 Report offsets range from `0` for the latest indexed project session to
-`-9` for the tenth most recent. When history is incomplete, reports preserve
-available results and include warnings about gaps.
+`-9` for the tenth most recent. Reports default to `0`. When history is
+incomplete, reports preserve available results and include warnings about gaps.
 
 ## File activity
 
-Run `gh ludex files --session 0` for the latest indexed project session, or
+Run `gh ludex files` for the latest indexed project session, or
 use `--session -1` for the previous one. The JSON report includes file reads
 and successful edits identifiable in the selected session and its recorded
 descendants. Paths are relative to the checkout where possible. File sizes
@@ -57,7 +57,7 @@ reflect the files at invocation time.
 
 ## Token history
 
-Run `gh ludex tokens --session 0` for recorded token usage by thread and
+Run `gh ludex tokens` for recorded token usage by thread and
 request. Counts and timings can be null when the rollout lacks enough
 evidence. The report also measures the current size of Git-tracked regular
 files in the checkout. Add `--format table` for a chronological view or
@@ -66,7 +66,7 @@ unavailable data and zero marks a recorded zero.
 
 ## Command executions
 
-Run `gh ludex commands --session 0` for recorded shell and script
+Run `gh ludex commands` for recorded shell and script
 executions, including output size and retention where supported by the
 log. The command text is shown, and recorded output stays out of the report.
 Token estimates use a local tokenizer for supported recorded models when
