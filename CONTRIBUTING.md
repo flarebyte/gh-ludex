@@ -1,10 +1,24 @@
 # Contributing to gh-ludex
 
-Read the [local build and installation instructions](README.md#build-locally)
-to try the extension. Run the commands below from the repository root.
+See the [README](README.md#install-and-upgrade) to install and try the
+extension. Run the commands below from the repository root.
 The Python end-to-end tests use fixture histories and a simulated Codex CLI.
 
 ## Verify a change
+
+Developers and AI agents should run these commands in order from the repository
+root with the Flarebyte extension installed.
+
+```sh
+gh flarebyte format
+gh flarebyte lint
+gh flarebyte cc
+gh flarebyte complex
+gh flarebyte meta
+gh flarebyte build
+```
+
+Review the generated metadata changes and check the build artifacts in `build/`.
 
 Run the same test suites as [pull request CI](.github/workflows/ci.yml).
 
@@ -13,8 +27,7 @@ go test ./...
 python3 -B -m unittest discover -s e2e
 ```
 
-With the Flarebyte extension installed, run `gh flarebyte config validate`
-after editing `.gh-flarebyte.cue`.
+Run `gh flarebyte config validate` after editing `.gh-flarebyte.cue`.
 
 ## Maintain source metadata
 
