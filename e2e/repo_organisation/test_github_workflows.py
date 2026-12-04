@@ -1,3 +1,6 @@
+# Shared from Baldrick Reserve (shared/go/gh-extension/e2e/repo_organisation).
+# Edit the Reserve copy first, then sync it into consuming repositories.
+
 import re
 import textwrap
 import unittest

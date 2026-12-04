@@ -9,6 +9,7 @@ files: [{
 	source:      "github:flarebyte:baldrick-reserve:shared/python/all/pipeline-python-test-maat.thoth.cue"
 	destination: "pipeline-python-test-maat.thoth.cue"
 }, {
+	// Edit the shared repo organisation checks in Baldrick Reserve, then sync them here.
 	source:      "github:flarebyte:baldrick-reserve:shared/go/gh-extension/e2e/repo_organisation/__init__.py"
 	destination: "e2e/repo_organisation/__init__.py"
 }, {

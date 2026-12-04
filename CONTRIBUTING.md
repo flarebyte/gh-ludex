@@ -29,6 +29,18 @@ python3 -B -m unittest discover -s e2e
 
 Run `gh flarebyte config validate` after editing `.gh-flarebyte.cue`.
 
+## Update shared repository checks
+
+Baldrick Reserve owns the Go GitHub CLI extension checks under
+`shared/go/gh-extension/e2e/repo_organisation/`. For a lasting change,
+edit the Reserve copy first. The files in Ludex's `e2e/repo_organisation/`
+are synced copies that Arrow can replace.
+
+After the Reserve change is published, run `gh arrow sync --dry-run` from
+Ludex to preview the updates, then run `gh arrow sync` to apply them.
+If a shared test file is added, renamed, or removed, update its explicit
+mapping in [sync.gh-arrow.cue](sync.gh-arrow.cue) as part of the change.
+
 ## Maintain source metadata
 
 Thoth summarizes Go source, Go tests, and Python tests in
