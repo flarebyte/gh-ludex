@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"strings"
 	"time"
 
 	"github.com/flarebyte/gh-ludex/internal/project"
@@ -65,15 +66,15 @@ func Load(ctx context.Context, offset int) (Envelope, session.History, *Discover
 	}
 	defer server.Close()
 	window, indeterminate, err := session.Window(lookup, server.List, matches)
-	if err != nil {
-		return Envelope{}, session.History{}, failed
-	}
 	thread, ok := session.AtOffset(window, offset)
-	if !ok {
-		if indeterminate {
-			return Envelope{}, session.History{}, failed
+	if err != nil || !ok {
+		if err == nil && !indeterminate {
+			failed = &DiscoveryError{"session_offset_unavailable", "No indexed project session is available at the requested offset."}
 		}
-		return Envelope{}, session.History{}, &DiscoveryError{"session_offset_unavailable", "No indexed project session is available at the requested offset."}
+		if sources := server.OtherSources(lookup, matches); len(sources) > 0 {
+			failed.Message += " Other indexed Codex session sources found in this checkout: " + strings.Join(sources, ", ") + "."
+		}
+		return Envelope{}, session.History{}, failed
 	}
 
 	envelope := Envelope{SchemaVersion: SchemaVersion, Session: metadata(root, thread), Warnings: []string{}}

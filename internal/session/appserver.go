@@ -9,6 +9,7 @@ import (
 	"io"
 	"os/exec"
 	"regexp"
+	"sort"
 	"strings"
 	"time"
 )
@@ -29,12 +30,26 @@ type Thread struct {
 
 type threadSource string
 
-const cliSource threadSource = "cli"
+const (
+	cliSource    threadSource = "cli"
+	vscodeSource threadSource = "vscode"
+)
+
+func (source threadSource) interactive() bool {
+	return source == cliSource || source == vscodeSource
+}
 
 func (source *threadSource) UnmarshalJSON(data []byte) error {
 	// Codex represents custom and subagent sources as objects.
 	if len(data) > 0 && data[0] == '{' {
-		*source = ""
+		var fields map[string]json.RawMessage
+		if err := json.Unmarshal(data, &fields); err != nil {
+			return err
+		}
+		*source = "unknown"
+		if _, ok := fields["subAgent"]; ok {
+			*source = "subAgent"
+		}
 		return nil
 	}
 	var name string
@@ -168,7 +183,51 @@ func (s *Server) call(method string, params any, result any) error {
 }
 
 func (s *Server) List(cursor string) (Page, error) {
-	return s.list(cursor, map[string]any{"sourceKinds": []string{"cli"}})
+	return s.list(cursor, map[string]any{"sourceKinds": []threadSource{cliSource, vscodeSource}})
+}
+
+// OtherSources reports source kinds seen in the checkout before the lookup ends.
+func (s *Server) OtherSources(ctx context.Context, matches func(string) (bool, error)) []string {
+	kinds := []string{"exec", "appServer", "subAgent", "unknown"}
+	found := make(map[string]bool)
+	cursors := make(map[string]bool)
+	for cursor := ""; ctx.Err() == nil && !cursors[cursor]; {
+		cursors[cursor] = true
+		page, err := s.list(cursor, map[string]any{"sourceKinds": kinds})
+		if err != nil {
+			break
+		}
+		for _, thread := range page.Data {
+			if ctx.Err() != nil {
+				break
+			}
+			var kind string
+			switch thread.Source {
+			case "exec", "subAgent", "unknown":
+				kind = string(thread.Source)
+			case "mcp", "appServer":
+				kind = "appServer"
+			default:
+				continue
+			}
+			if found[kind] {
+				continue
+			}
+			if match, err := matches(thread.CWD); err == nil && match {
+				found[kind] = true
+			}
+		}
+		if page.NextCursor == "" || len(found) == len(kinds) {
+			break
+		}
+		cursor = page.NextCursor
+	}
+	var sources []string
+	for kind := range found {
+		sources = append(sources, kind)
+	}
+	sort.Strings(sources)
+	return sources
 }
 
 // Descendants requests only indexed descendants of the selected root.

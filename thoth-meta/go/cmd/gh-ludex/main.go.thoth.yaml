@@ -3,7 +3,6 @@ meta:
   architecture_notes:
     - Command parsing accepts injected output streams so it can run independently of process exit.
   function_list:
-    - hasSessionFlag
     - main
     - printCommandHelp
     - run

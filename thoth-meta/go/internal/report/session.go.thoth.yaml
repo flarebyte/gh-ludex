@@ -12,6 +12,7 @@ meta:
     - io
     - os
     - os/exec
+    - strings
     - time
   language: go
   method_list:

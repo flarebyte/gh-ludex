@@ -10,6 +10,7 @@ while IFS= read -r request; do
         *'"method":"initialized"'*) continue ;;
         *'"method":"initialize"'*) result=${LUDEX_TEST_INIT:-'{}'} ;;
         *'"ancestorThreadId"'*) result=${LUDEX_TEST_DESCENDANTS:-'{"data":[],"nextCursor":null}'} ;;
+        *'"sourceKinds":["exec",'*) result=${LUDEX_TEST_OTHER_SOURCES:-'{"data":[],"nextCursor":null}'} ;;
         *'"method":"thread/list"'*) result=$LUDEX_TEST_LIST ;;
         *) exit 1 ;;
     esac

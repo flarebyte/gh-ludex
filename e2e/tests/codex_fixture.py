@@ -52,7 +52,13 @@ for line in sys.stdin:
             result = dict(data=descendants, nextCursor=None)
             print(json.dumps(dict(id=request["id"], result=result)), flush=True)
             continue
-        assert params == dict(useStateDbOnly=True, archived=False, sourceKinds=["cli"],
+        if params["sourceKinds"] == ["exec", "appServer", "subAgent", "unknown"]:
+            assert is_report and cursor is None
+            result = dict(data=[dict(thread("script", 1767268800, 1767268921), source="exec")],
+                          nextCursor=None)
+            print(json.dumps(dict(id=request["id"], result=result)), flush=True)
+            continue
+        assert params == dict(useStateDbOnly=True, archived=False, sourceKinds=["cli", "vscode"],
                               sortKey="updated_at", sortDirection="desc", limit=100)
         if scenario == "malformed-frame":
             print("invalid JSON", flush=True)
@@ -71,7 +77,7 @@ for line in sys.stdin:
         if is_report:
             assert cursor is None
             result = dict(data=[
-                thread("0", 1767268800, 1767268920),
+                dict(thread("0", 1767268800, 1767268920), source="vscode"),
                 thread("1", 1767268801, 1767268800),
             ], nextCursor=None)
         elif cursor is None:

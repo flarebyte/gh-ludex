@@ -29,7 +29,7 @@ sessions.read-only-discovery,A session is listed in the Codex index but its roll
 cli.audit-version,Codex is on PATH but its version probe fails.,Report a version-check failure distinct from a missing executable and exit 1.,cli.audit
 commands.inconsistent-bytes,Recorded retained bytes exceed the recorded full size.,Leave retainedPercent null and emit a diagnostic.,commands
 cli.audit-partial,Discovery finds three matching sessions and one of their logs is readable.,"Report three matching and one readable session. If Codex is runnable, exit 0.",cli.audit
-sessions.source-window,"Discovery sees an archived root, a standalone scripted root and an active CLI root with a recorded scripted action.",Only the active CLI root receives an offset. Its recorded scripted action remains available in the selected report.,sessions
+sessions.source-window,"Discovery sees an archived root, a standalone scripted root and active cli and vscode roots.","The active cli and vscode roots share the offset window. An unavailable offset error mentions exec when the scripted root is found in the checkout.",sessions
 sessions.non-git,The invocation is outside Git and history contains its directory plus a child directory.,Only the exact recorded working directory matches.,sessions
 sessions.unreadable,The latest matching indexed root is unreadable and the previous root is readable.,Offset 0 returns the latest metadata with empty results and a stdout warning. Offset -1 still selects the previous root.,sessions
 sessions.partial,A rollout contains a damaged line between valid events.,Keep results from valid events and report the skipped evidence in the JSON warnings array.,sessions

@@ -47,7 +47,7 @@ class CommandsTest(unittest.TestCase):
                        LUDEX_SCENARIO="commands")
 
             def run(name):
-                result = subprocess.run([fixture.binary, name, "--session", "0"], env=env, cwd=project,
+                result = subprocess.run([fixture.binary, name], env=env, cwd=project,
                                         check=True, capture_output=True, text=True, timeout=35)
                 self.assertEqual(result.stderr, "")
                 self.assertNotIn("x" * 200, result.stdout)
