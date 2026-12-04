@@ -1,14 +1,7 @@
 import re
 import unittest
-from pathlib import Path
 
-
-ROOT = Path(__file__).resolve().parents[2]
-
-
-def extension_name():
-    module = re.search(r"^module\s+(\S+)", (ROOT / "go.mod").read_text(encoding="utf-8"), re.M)
-    return next(part for part in module[1].split("/") if part.startswith("gh-"))
+from . import ROOT, extension_name
 
 
 class ReadmeTest(unittest.TestCase):
@@ -16,7 +9,7 @@ class ReadmeTest(unittest.TestCase):
         path = ROOT / "README.md"
         self.assertTrue(path.is_file(), "Add a README.md at the repository root.")
         readme = path.read_text(encoding="utf-8")
-        repo = extension_name()
+        repo = extension_name(ROOT)
         repo_pattern = rf"(?<![\w-]){re.escape(repo)}(?![\w-])"
         command = re.escape(repo.removeprefix("gh-"))
 

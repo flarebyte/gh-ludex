@@ -1,0 +1,10 @@
+import re
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def extension_name(root):
+    module = re.search(r"^module\s+(\S+)", (root / "go.mod").read_text(encoding="utf-8"), re.M)
+    return next(part for part in module[1].split("/") if part.startswith("gh-"))
