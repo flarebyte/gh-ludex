@@ -7,7 +7,8 @@ from . import ROOT
 class GitignoreTest(unittest.TestCase):
     def test_gitignore_covers_common_go_extension_artifacts(self):
         self.assertTrue((ROOT / ".gitignore").is_file(), "Add .gitignore at the repository root.")
-        paths = ("build/example", "temp/example.json", "example.exe", "example.test",
+        paths = ("temp/example.json", "build/example", ".gh-corkboard/example",
+                 "example.exe", "example.test",
                  "example.coverprofile", "go.work", "go.work.sum", ".env")
         result = subprocess.run(
             ["git", "check-ignore", "--no-index", "--verbose", "-z", "--stdin"],
