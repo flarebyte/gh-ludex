@@ -12,7 +12,8 @@ class GitignoreTest(unittest.TestCase):
         self.assertTrue((ROOT / ".gitignore").is_file(), "Add .gitignore at the repository root.")
         paths = ("temp/example.json", "build/example", ".gh-corkboard/example",
                  "example.exe", "example.test",
-                 "example.coverprofile", "go.work", "go.work.sum", ".env")
+                 "example.coverprofile", "go.work", "go.work.sum", ".env",
+                 "e2e/repo_organisation/__pycache__/example.pyc", "example.pyc")
         result = subprocess.run(
             ["git", "check-ignore", "--no-index", "--verbose", "-z", "--stdin"],
             cwd=ROOT, input="\0".join(paths) + "\0", capture_output=True, text=True,

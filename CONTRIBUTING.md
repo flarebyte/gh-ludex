@@ -24,8 +24,10 @@ Run the same test suites as [pull request CI](.github/workflows/ci.yml).
 
 ```sh
 go test ./...
-python3 -B -m unittest discover -s e2e
+gh flarebyte e2e
 ```
+
+To run the E2E suite directly, use `python3 -B -m unittest discover -s e2e`.
 
 Run `gh flarebyte config validate` after editing `.gh-flarebyte.cue`.
 

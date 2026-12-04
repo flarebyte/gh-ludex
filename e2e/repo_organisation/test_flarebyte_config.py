@@ -29,6 +29,7 @@ class FlarebyteConfigTest(unittest.TestCase):
             "devOutput.style is summary": r'\bdevOutput\s*:\s*\{[^}]*\bstyle\s*:\s*"summary"',
             "devOutput.showPassed": r"\bdevOutput\s*:\s*\{[^}]*\bshowPassed\s*:\s*true\b",
             "coverage": r"(?m)^\s*coverage\s*:\s*\{",
+            "e2e.runtime is python3": r'(?m)^\s*e2e\s*:\s*\{[^}]*\bruntime\s*:\s*"python3"',
         }
         for target in ("linux-amd64", "darwin-arm64"):
             settings[f"build.targets includes {target}"] = (

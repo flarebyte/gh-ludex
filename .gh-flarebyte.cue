@@ -40,6 +40,11 @@ repository: {
 
 devOutput: { color: "auto", style: "summary", showPassed: true }
 
+e2e: {
+  runtime: "python3"
+  root: "e2e"
+}
+
 coverage: {
   min: 95
   enforceMin: true
