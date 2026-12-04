@@ -63,7 +63,7 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | cli | Use JSON as the default output for token history. | cli.json | agreed |
 | cli | Run gh ludex tokens to report token activity for one project session. | cli.tokens | agreed |
 | cli | All three report commands accept an optional --session <number>. The default is 0 for the latest root session. Use -1 for the previous one, down to -9. Invalid arguments produce a stderr diagnostic. An unavailable offset produces the session discovery error. Both exit nonzero. | cli.session | agreed |
-| cli | The token JSON envelope contains schemaVersion, one session object with shared session metadata and a separate top-level rows array with chronological activity followed by any untimed session totals. Each row includes executing thread ID, agent, turn, timestamp, durationMs, a high-level type, a concise description and token counts. Keep token counts as integers or null for unavailable values. Write argument errors and operational diagnostics to stderr. Include data coverage warnings and structured session discovery failures in stdout as specified. | cli.schema | proposed |
+| cli | The token JSON envelope contains schemaVersion, one session object with shared session metadata and a separate top-level rows array with chronological activity followed by any untimed session totals. Each row includes executing thread ID, agent, agentRole, turn, timestamp, durationMs, a high-level type, a concise description and token counts. Keep token counts as integers or null for unavailable values. Write argument errors and operational diagnostics to stderr. Include data coverage warnings and structured session discovery failures in stdout as specified. | cli.schema | proposed |
 | sessions | Identify up to ten eligible interactive root Codex sessions in the current project. Descendant threads belong to their root session and do not occupy their own offsets. | sessions.project | agreed |
 | sessions | Use the canonical nearest Git checkout root as the project boundary. Ordinary subdirectories qualify and separate worktrees, clones and nested repositories stay distinct. Outside Git, use the canonical invocation directory and require an exact match with the recorded session working directory. | sessions.checkout | agreed |
 | sessions | Use local Codex App Server thread/list for discovery. Its cwd filter is exact. Page through eligible sources newest first and filter matches by checkout before applying the limit. Deduplicate by thread ID. For audit and reports alike, use useStateDbOnly=true so listing does not trigger metadata repair. Index-only discovery can miss unindexed sessions. A listing entry alone does not prove that its log is readable. Ignore archived sessions. Discover interactive roots with source kinds cli and vscode and include recorded scripted activity when it is part of a selected session or its recorded descendant history. A standalone codex exec run does not receive its own offset. If discovery cannot supply the requested offset, return a versioned JSON error on stdout and exit nonzero. Distinguish discovery failure from a completed lookup with no session at the requested offset. If lookup fails after connecting to the App Server, use the remaining discovery time to identify other indexed source kinds in the checkout and include any found in the error message. Do not scan unindexed logs as a fallback. | sessions.discovery | proposed |
@@ -75,7 +75,7 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | tokens.attribution | Codex JSONL uses call_id to correlate tool calls with results and records task boundaries. | tokens.calls | observed |
 | tokens.attribution | Emit usage once per model request when supported by recorded evidence. Summarize associated operations in the row description. Keep significant activity with null usage when a request cannot be identified. | tokens.attribution | proposed |
 | tokens.attribution | Pair calls and results by call_id within the executing thread. Merge adjacent operations of the same kind within an attributable group. Use deterministic descriptions and preserve ambiguous run_command entries as unknown commands. | tokens.grouping | proposed |
-| tokens.subagents | Label each row with the executing agent. Use main for the root thread, the recorded agent name or role for a child and subagent if neither was recorded. Describe delegations and distinct results in timeline order when observed. | tokens.subagent-step | agreed |
+| tokens.subagents | Label each row with the executing agent. Use main for the root thread, the recorded agent name or role for a child and subagent if neither was recorded. In JSON, expose the recorded role as agentRole or null when unavailable. In tables, prefer the recorded role in the thread legend and fall back to the agent label. Describe delegations and distinct results in timeline order when observed. | tokens.subagent-step | agreed |
 | tokens.subagents | Use the executing thread ID to keep usage distinct when agents share a name. Report each request once under the agent that ran it. Preserve unknown child usage as null when only the delegation is known and exclude child usage from parent totals. | tokens.subagent-usage | agreed |
 | tokens.attribution | Use cumulative snapshots to detect repeated usage within the executing thread. Derive deltas only between comparable snapshots whose counters did not decrease. After a reset, treat the new snapshot as a baseline. Leave ambiguous usage unknown. | tokens.dedup | proposed |
 | tokens.attribution | Report cached input as a subset of total input and reasoning output as a subset of total output where recorded. Never add these subsets again to the parent counts. If a subset exceeds its comparable parent count, preserve the parent count, report the subset as null and emit a diagnostic. | tokens.cached | proposed |
@@ -300,6 +300,7 @@ export interface SessionDiscoveryError {
 export interface TokenRow {
   threadId: string;
   agent: string;
+  agentRole: string | null;
   turn: number | null;
   timestamp: string | null;
   durationMs: number | null;
@@ -371,6 +372,7 @@ export const tokenReport: TokenReport = {
     {
       threadId: "thread-1",
       agent: "main",
+      agentRole: null,
       turn: 1,
       timestamp: "2026-01-01T12:00:30Z",
       durationMs: 12000,
@@ -383,7 +385,8 @@ export const tokenReport: TokenReport = {
     },
     {
       threadId: "thread-2",
-      agent: "explorer",
+      agent: "Aristotle",
+      agentRole: "explorer",
       turn: 1,
       timestamp: "2026-01-01T12:01:00Z",
       durationMs: 8500,
@@ -397,6 +400,7 @@ export const tokenReport: TokenReport = {
     {
       threadId: "thread-1",
       agent: "main",
+      agentRole: null,
       turn: 1,
       timestamp: "2026-01-01T12:02:00Z",
       durationMs: null,
@@ -409,7 +413,8 @@ export const tokenReport: TokenReport = {
     },
     {
       threadId: "thread-2",
-      agent: "explorer",
+      agent: "Aristotle",
+      agentRole: "explorer",
       turn: null,
       timestamp: null,
       durationMs: null,

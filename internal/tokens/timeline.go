@@ -14,6 +14,7 @@ type Row struct {
 	Request               bool    `json:"-"`
 	ThreadID              string  `json:"threadId"`
 	Agent                 string  `json:"agent"`
+	AgentRole             *string `json:"agentRole"`
 	Turn                  *int    `json:"turn"`
 	Timestamp             *string `json:"timestamp"`
 	DurationMS            *int64  `json:"durationMs"`
@@ -73,13 +74,18 @@ func buildTimeline(rootID string, observations []session.Observation) timeline {
 	}
 	var rows, totals []timedRow
 	warnings := make(map[string]bool)
+	roles := make(map[string]*string)
 	for _, id := range order {
+		meta := threads[id][0]
+		if role := meta.AgentRole; role != "" {
+			roles[id] = &role
+		}
 		agent := "subagent"
 		if id == rootID {
 			agent = "main"
-		} else if name := threads[id][0].AgentName; name != "" {
+		} else if name := meta.AgentName; name != "" {
 			agent = name
-		} else if role := threads[id][0].AgentRole; role != "" {
+		} else if role := meta.AgentRole; role != "" {
 			agent = role
 		}
 		threadRows, threadTotal, turns, threadWarnings := threadTimeline(id, agent, threads[id])
@@ -101,6 +107,7 @@ func buildTimeline(rootID string, observations []session.Observation) timeline {
 	})
 	sort.Slice(totals, func(i, j int) bool { return totals[i].ThreadID < totals[j].ThreadID })
 	for _, row := range append(rows, totals...) {
+		row.AgentRole = roles[row.ThreadID]
 		result.rows = append(result.rows, row.Row)
 	}
 	return result

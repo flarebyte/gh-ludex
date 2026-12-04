@@ -27,6 +27,7 @@ export interface SessionDiscoveryError {
 export interface TokenRow {
   threadId: string;
   agent: string;
+  agentRole: string | null;
   turn: number | null;
   timestamp: string | null;
   durationMs: number | null;

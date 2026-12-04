@@ -21,7 +21,11 @@ func WriteTable(output io.Writer, report Report) error {
 
 	agents := make(map[string]string)
 	for _, row := range report.Rows {
-		agents[row.ThreadID] = row.Agent
+		label := row.Agent
+		if row.AgentRole != nil && *row.AgentRole != "" {
+			label = *row.AgentRole
+		}
+		agents[row.ThreadID] = label
 	}
 	keys := threadKeys(agents)
 	fmt.Fprintln(writer, "Time (UTC)                     Thread  Turn  Type")

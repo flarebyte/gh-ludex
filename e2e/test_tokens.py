@@ -39,7 +39,7 @@ class TokensTest(unittest.TestCase):
                   git=dict(commit_hash="0123456789012345678901234567890123456789"))
             fixture.write("child", event("token_count", "2026-01-01T12:00:03Z",
                                  info=dict(total_token_usage=dict(input_tokens=7, output_tokens=2))),
-                  agent_role="worker")
+                  agent_role="worker", agent_nickname="Aristotle")
             env = dict(os.environ, PATH=str(fixture.path), CODEX_HOME=str(fixture.home), LUDEX_PROJECT=str(project),
                        LUDEX_SCENARIO="tokens")
 
@@ -69,7 +69,12 @@ class TokensTest(unittest.TestCase):
             self.assertIsNone(request["cachedInputTokens"])
             self.assertEqual(request["reasoningOutputTokens"], 0)
             self.assertEqual((delegation["type"], result["type"]), ("delegation", "subagent_result"))
-            self.assertEqual((total["type"], total["agent"], total["inputTokens"]), ("session_total", "worker", 7))
+            self.assertEqual((total["type"], total["agent"], total["inputTokens"]), ("session_total", "Aristotle", 7))
+            self.assertIsNone(request["agentRole"])
+            self.assertEqual(total["agentRole"], "worker")
+            table = run("tokens", "--format", "table")
+            self.assertIn("worker (child)", table)
+            self.assertIn("main (0)", table)
             self.assertIsNone(total["timestamp"])
             self.assertIsNone(total["durationMs"])
 
