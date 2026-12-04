@@ -42,6 +42,8 @@ against a local Reserve checkout.
 
 ## Maintain the design
 
+See [Technical design](TECHNICAL_DESIGN.md) for the code map and report flow.
+
 Update the Flyb sources when changing documented behavior. Follow the
 [design source instructions](doc/design-meta/AGENTS.md) to validate and
 regenerate the [design](doc/design/gh-ludex.md).
