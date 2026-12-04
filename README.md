@@ -3,6 +3,8 @@
 Ludex is a GitHub CLI extension that reports file activity, token usage,
 and command executions from local Codex sessions for the current project.
 
+![Android inspecting android](./gh-ludex-hero.jpg)
+
 ## Install and upgrade
 
 Install Ludex with GitHub CLI.
