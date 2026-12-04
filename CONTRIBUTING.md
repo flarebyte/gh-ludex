@@ -40,11 +40,19 @@ Use `gh arrow sync --dry-run` to preview pipeline updates from Baldrick
 Reserve and `gh arrow sync` to apply them. The pipeline copies were verified
 against a local Reserve checkout.
 
-## Maintain the design and release the extension
+## Maintain the design
 
 Update the Flyb sources when changing documented behavior. Follow the
 [design source instructions](doc/design-meta/AGENTS.md) to validate and
 regenerate the [design](doc/design/gh-ludex.md).
 
-See the [release instructions](README.md#release) for versioning and the
-manual GitHub Actions workflow.
+## Release
+
+Update `main.project.yaml` with an unused version and merge it to the
+default branch. Run **Manual release** from that branch in GitHub Actions.
+The workflow tests the selected commit on Linux and publishes the macOS ARM64
+and Linux AMD64 extension binaries with SHA-256 checksums. Pull request CI
+tests the extension natively on macOS ARM64.
+
+If publishing fails after the tag is created, inspect the tag and any draft
+release before retrying. The workflow rejects existing tags and releases.

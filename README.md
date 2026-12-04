@@ -24,17 +24,6 @@ From the checkout you want to inspect, check what's available.
 gh ludex audit
 ```
 
-## Release
-
-Update `main.project.yaml` with an unused version and merge it to the
-default branch. Run **Manual release** from that branch in GitHub Actions.
-The workflow tests the selected commit on Linux and publishes the macOS ARM64
-and Linux AMD64 extension binaries with SHA-256 checksums. Pull request CI
-tests the extension natively on macOS ARM64.
-
-If publishing fails after the tag is created, inspect the tag and any draft
-release before retrying. The workflow rejects existing tags and releases.
-
 ## Session audit
 
 `gh ludex audit` reports on sessions returned by the local Codex App Server.
