@@ -1,4 +1,5 @@
 import re
+import subprocess
 import unittest
 
 from . import ROOT
@@ -12,6 +13,22 @@ PIPELINES = {
 
 
 class ThothMetaTest(unittest.TestCase):
+    def test_go_metadata_count_matches_source_count(self):
+        sources = subprocess.check_output(
+            ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard",
+             "--", "*.go", ":(exclude)*_test.go", ":(exclude,top)e2e/**"],
+            cwd=ROOT, text=True,
+        )
+        source_count = sum((ROOT / path).is_file() for path in sources.split("\0") if path)
+        metadata_dir = ROOT / "thoth-meta/go"
+        metadata_count = sum(
+            path.is_file() for path in metadata_dir.rglob("*.go.thoth.yaml")
+            if not path.name.endswith("_test.go.thoth.yaml")
+            and path.relative_to(metadata_dir).parts[0] != "e2e"
+        )
+        self.assertEqual(metadata_count, source_count,
+                         "Go source and Thoth metadata counts differ. Run gh flarebyte meta.")
+
     def test_metadata_and_pipeline_files_exist(self):
         self.assertTrue((ROOT / "thoth-meta").is_dir(), "Add the thoth-meta/ directory.")
         for filename in PIPELINES:
