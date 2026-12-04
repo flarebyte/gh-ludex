@@ -2,6 +2,7 @@ locator: internal/tokens/chart.go
 meta:
   function_list:
     - WriteChart
+    - chartAgentLabel
     - chartTurns
     - writePlot
   import_files_list:

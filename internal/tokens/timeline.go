@@ -29,6 +29,7 @@ type Row struct {
 type Turn struct {
 	ThreadID                        string
 	Agent                           string
+	AgentRole                       *string
 	Number                          int
 	StartsAt                        *time.Time
 	InputUncertain, OutputUncertain bool
@@ -90,6 +91,9 @@ func buildTimeline(rootID string, observations []session.Observation) timeline {
 		}
 		threadRows, threadTotal, turns, threadWarnings := threadTimeline(id, agent, threads[id])
 		rows = append(rows, threadRows...)
+		for i := range turns {
+			turns[i].AgentRole = roles[id]
+		}
 		result.turns = append(result.turns, turns...)
 		if threadTotal != nil {
 			totals = append(totals, *threadTotal)

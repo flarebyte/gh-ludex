@@ -106,7 +106,7 @@ class TokensTest(unittest.TestCase):
                   usage("0", "third", "2026-01-01T12:00:07Z", 9, 11))
             fixture.write("child",
                   event("task_started", "2026-01-01T12:00:02Z", turn_id="child-turn"),
-                  usage("child", "child-turn", second, 6, 7), agent_role="worker")
+                  usage("child", "child-turn", second, 6, 7), agent_role="worker", agent_nickname="Aristotle")
             chart = run("tokens", "--format", "chart")
             self.assertEqual(chart, run("tokens", "--format", "chart"))
             chart_lines = chart.splitlines()
@@ -116,7 +116,8 @@ class TokensTest(unittest.TestCase):
             points = [line for line in chart_lines if " |" in line]
             self.assertEqual(len(points), 8)
             self.assertEqual([line.split()[-1] for line in points], ["0", "6", "-", "9", "4", "7", "-", "11"])
-            self.assertIn("worker", points[1])
+            self.assertIn("Aristotle / worker", points[1])
+            self.assertIn("Aristotle / worker (child)", chart)
             self.assertIn("main", points[2])
 
             for format in ("table", "chart"):

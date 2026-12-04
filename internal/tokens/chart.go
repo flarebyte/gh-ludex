@@ -58,7 +58,7 @@ func chartTurns(report Report) []*chartTurn {
 	for _, turn := range report.Turns {
 		key := chartKey{thread: turn.ThreadID, turn: turn.Number}
 		byKey[key] = &chartTurn{
-			key: key, agent: turn.Agent, start: turn.StartsAt,
+			key: key, agent: chartAgentLabel(turn.Agent, turn.AgentRole), start: turn.StartsAt,
 			input:  chartMeasure{missing: turn.InputUncertain},
 			output: chartMeasure{missing: turn.OutputUncertain},
 		}
@@ -70,7 +70,7 @@ func chartTurns(report Report) []*chartTurn {
 		key := chartKey{thread: row.ThreadID, turn: *row.Turn}
 		turn := byKey[key]
 		if turn == nil {
-			turn = &chartTurn{key: key, agent: row.Agent}
+			turn = &chartTurn{key: key, agent: chartAgentLabel(row.Agent, row.AgentRole)}
 			byKey[key] = turn
 		}
 		if row.Timestamp != nil {
@@ -105,6 +105,13 @@ func chartTurns(report Report) []*chartTurn {
 		}
 	})
 	return ordered
+}
+
+func chartAgentLabel(agent string, role *string) string {
+	if role == nil || *role == "" {
+		return agent
+	}
+	return agent + " / " + *role
 }
 
 // WriteChart renders independent input and output plots on the same turn axis.
@@ -143,9 +150,11 @@ func WriteChart(output io.Writer, report Report) error {
 
 func writePlot(writer io.Writer, title string, turns []*chartTurn, keys map[string]string, measure func(*chartTurn) *int64) (known, gap bool) {
 	const barWidth = 22
+	labelWidth := 18
 	var largest int64
 	counts := make([]*int64, len(turns))
 	for i, turn := range turns {
+		labelWidth = max(labelWidth, min(30, len(terminalText(turn.agent))))
 		value := measure(turn)
 		counts[i] = value
 		if value != nil && *value > largest {
@@ -154,7 +163,7 @@ func writePlot(writer io.Writer, title string, turns []*chartTurn, keys map[stri
 	}
 	fmt.Fprintln(writer, title)
 	for i, turn := range turns {
-		label := fmt.Sprintf("%-18s turn %-4d %s", shortTerminalLabel(turn.agent, 18), turn.key.turn, keys[turn.key.thread])
+		label := fmt.Sprintf("%-*s turn %-4d %s", labelWidth, shortTerminalLabel(turn.agent, labelWidth), turn.key.turn, keys[turn.key.thread])
 		cells := 0
 		value := counts[i]
 		if value == nil {
@@ -165,7 +174,7 @@ func writePlot(writer io.Writer, title string, turns []*chartTurn, keys map[stri
 				cells = max(1, int(float64(*value)/float64(largest)*barWidth))
 			}
 		}
-		fmt.Fprintf(writer, "  %-32s |%-*s| %s\n", label, barWidth, strings.Repeat("#", cells), terminalNumber(value))
+		fmt.Fprintf(writer, "  %-*s |%-*s| %s\n", labelWidth+14, label, barWidth, strings.Repeat("#", cells), terminalNumber(value))
 	}
 	return known, gap
 }
