@@ -11,6 +11,7 @@ meta:
     - shellScript
     - shellWord
     - skipHereDocuments
+    - takesOperands
   import_files_list:
     - net/url
     - path

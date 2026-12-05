@@ -17,6 +17,7 @@ class CommandsTest(unittest.TestCase):
             project = fixture.project
 
             command = """touch sentinel.txt && curl https://example.com/a
+gh flarebyte test && gh flarebyte lint
 python3 - <<'PY'
 url = "https://python.example/b"
 PY"""
@@ -68,7 +69,7 @@ PY"""
             root, child, nested, repeat = data["commands"]
             self.assertEqual([r["threadId"] for r in data["commands"]], ["0", "child", "grandchild", "0"])
             self.assertTrue(all(r["command"] == command for r in data["commands"]))
-            self.assertTrue(all(r["commandNames"] == ["touch", "curl", "python3"] for r in data["commands"]))
+            self.assertTrue(all(r["commandNames"] == ["touch", "curl", "gh flarebyte test", "gh flarebyte lint", "python3"] for r in data["commands"]))
             self.assertTrue(all(r["filePaths"] == ["sentinel.txt"] for r in data["commands"]))
             self.assertTrue(all(r["urls"] == ["https://example.com/a", "https://python.example/b"] for r in data["commands"]))
             self.assertEqual((root["outputBytes"], root["modelOutputBytes"], root["retainedPercent"]), (1000, 400, 40))
@@ -91,6 +92,8 @@ PY"""
             self.assertEqual(bars, ["4  curl", "4  sentinel.txt", "4  https://example.com/a"])
             full_chart = run("commands", "--format", "chart", parse_json=False)
             self.assertIn("4  python3", full_chart)
+            self.assertIn("4  gh flarebyte test", full_chart)
+            self.assertIn("4  gh flarebyte lint", full_chart)
             self.assertIn("4  https://python.example/b", full_chart)
             (fixture.sessions / "grandchild.jsonl").unlink()
             partial = run("commands")

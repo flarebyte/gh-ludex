@@ -21,6 +21,10 @@ func TestCommandNames(t *testing.T) {
 		{"here-string", "cat <<<'ls; git status'\ngo build", nil, []string{"cat", "go build"}},
 		{"argv is literal", "", []string{"rg", "test; git status"}, []string{"rg"}},
 		{"flags and paths", "git --version; go ./path; python3 check.py", nil, []string{"git", "go", "python3"}},
+		{"extension commands", "gh flarebyte test; gh flarebyte lint; gh flarebyte test --verbose", nil, []string{"gh flarebyte test", "gh flarebyte lint"}},
+		{"nested tools", "git remote add --help; go mod tidy; kubectl config get-contexts; mytool config cache list extra", nil, []string{"git remote add", "go mod tidy", "kubectl config get-contexts", "mytool config cache list"}},
+		{"argv nested command", "", []string{"/usr/bin/gh", "repo", "set-default", "owner/repo"}, []string{"gh repo set-default"}},
+		{"plain operands", "touch sentinel; echo hello world; rg pattern; python3 script", nil, []string{"touch", "echo", "rg", "python3"}},
 		{"ordered unique labels", "X=1 go test && git status | head; go test # ignored\nls", nil, []string{"go test", "git status", "head", "ls"}},
 		{"empty input", "# comment only", nil, []string{}},
 	} {

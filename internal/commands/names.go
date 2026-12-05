@@ -164,17 +164,33 @@ func commandName(words []string) string {
 		return ""
 	}
 	name := path.Base(words[0])
-	switch name {
-	case "git", "go", "gh", "docker", "npm", "kubectl", "cargo":
-		if len(words) > 1 && looksLikeSubcommand(words[1]) {
-			return name + " " + words[1]
-		}
+	if takesOperands(name) {
+		return name
 	}
-	return name
+	const maxCommandLevels = 4
+	end := 1
+	for end < min(len(words), maxCommandLevels) && looksLikeSubcommand(words[end]) {
+		end++
+	}
+	return strings.Join(append([]string{name}, words[1:end]...), " ")
+}
+
+// These common commands primarily take operands or source code after the
+// executable name. Other tools can have nested subcommands.
+func takesOperands(name string) bool {
+	switch name {
+	case "awk", "basename", "cat", "cd", "chmod", "chown", "cmp", "cp", "curl",
+		"cut", "diff", "dirname", "echo", "file", "find", "grep", "head", "jq",
+		"ls", "mkdir", "mv", "node", "perl", "printf", "readlink", "realpath",
+		"rg", "rm", "ruby", "sed", "sort", "stat", "tail", "tee", "touch",
+		"tr", "uniq", "wc", "wget", "xargs":
+		return true
+	}
+	return pythonExecutable.MatchString(name)
 }
 
 func looksLikeSubcommand(word string) bool {
-	if word == "" || word[0] < 'a' || word[0] > 'z' {
+	if word == "" || word[0] < 'a' || word[0] > 'z' || strings.HasSuffix(word, "-") {
 		return false
 	}
 	return !strings.ContainsFunc(word, func(r rune) bool {
