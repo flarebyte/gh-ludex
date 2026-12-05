@@ -41,17 +41,17 @@ class FilesTest(unittest.TestCase):
         path = self.home / "sessions" / f"{id}.jsonl"
         path.write_text("\n".join(event(record) for record in (metadata, *records)) + "\n")
 
-    def invoke(self, offset, scenario="files"):
+    def invoke(self, offset, scenario="files", *args, parse_json=True):
         env = dict(os.environ, PATH=str(self.bin), CODEX_HOME=str(self.home),
                    LUDEX_SCENARIO=scenario, LUDEX_PROJECT=str(self.project))
         before = self.history_snapshot()
-        result = subprocess.run([self.binary, "files", "--session", str(offset)], cwd=self.cwd,
+        result = subprocess.run([self.binary, "files", "--session", str(offset), *args], cwd=self.cwd,
                                 env=env, capture_output=True, text=True, timeout=35)
         self.assertEqual(self.history_snapshot(), before)
         self.assertEqual(result.stderr, "")
         self.assertNotIn("private fixture", result.stdout)
         self.last_stdout = result.stdout
-        return result.returncode, json.loads(result.stdout)
+        return result.returncode, json.loads(result.stdout) if parse_json else result.stdout
 
     def history_snapshot(self):
         return {path.relative_to(self.home): path.read_bytes()
@@ -102,8 +102,8 @@ class FilesTest(unittest.TestCase):
             dict(path="typed", readCount=0, editCount=1, sizeBytes=None),
         ])
         self.assertEqual(data["unresolvedOperations"], [
-            {"description": "Recorded edit could not be attributed to a file"},
-            {"description": "Recorded shell operation has no reliably identifiable file path"},
+            {"description": "Recorded edit could not be attributed to a file", "count": 1},
+            {"description": "Recorded shell operation has no reliably identifiable file path", "count": 1},
         ])
         self.assertFalse((self.project / "sentinel").exists())
         first_stdout = self.last_stdout
@@ -113,6 +113,19 @@ class FilesTest(unittest.TestCase):
         self.assertEqual(older_code, 0)
         self.assertEqual(older["session"]["id"], "1")
         self.assertIsNone(older["session"]["durationMs"])
+
+        chart_code, chart = self.invoke(-1, "files", "--format", "chart", parse_json=False)
+        self.assertEqual(chart_code, 0)
+        self.assertTrue(chart.startswith("Session 1\n"))
+        self.assertIn("Reads by file", chart)
+        self.assertIn("Edits by file", chart)
+        self.assertIn("F1 empty", chart)
+        self.assertEqual([line.split()[-1] for line in chart.splitlines() if " |" in line], ["1", "0"])
+
+        chart_code, chart = self.invoke(0, "files", "--format", "chart", parse_json=False)
+        self.assertEqual(chart_code, 0)
+        self.assertIn("Unresolved operations", chart)
+        self.assertIn("1  Recorded edit could not be attributed to a file", chart)
 
     def test_unreadable_selection_and_discovery_errors(self):
         self.write_rollout("1")
@@ -134,6 +147,7 @@ class FilesTest(unittest.TestCase):
             self.assertEqual(data["schemaVersion"], 1)
             self.assertEqual(data["error"]["code"], reason)
             self.assertNotIn("session", data)
+            self.assertEqual(self.invoke(offset, scenario, "--format", "chart"), (code, data))
 
 
 def exec_read(id, cwd, *paths):

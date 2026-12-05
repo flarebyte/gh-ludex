@@ -5,6 +5,7 @@ meta:
   function_list:
     - main
     - printCommandHelp
+    - reportFormats
     - run
     - runReport
   import_files_list:

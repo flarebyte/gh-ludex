@@ -20,7 +20,7 @@ Current specification for the Codex CLI session telemetry extension.
 | Does not infer unrecorded accesses or measure file size. | files | Normalized file identity and access counts. | Depends on project-scope and recorded-evidence. Supplies paths to file-size. | Resolve paths against operation context, count observed reads and successful edits, and surface unresolved activity. Include recorded descendant activity. | file-activity | Recorded operations, effective working directories and project root. | Per-file counts and unresolved operations. | Summarize identifiable file access in the selected session. | Count a file once per category per operation. Use project-relative paths inside the root and absolute paths outside. Exclude failed edits and unresolved paths from counts. | files.command files.counts files.paths files.observability |
 | Does not open files for access attribution or reconstruct historical sizes. | files | Current size observation only. | Depends on file-activity for resolved paths. | Look up byte size at report invocation. | file-size | Resolved path and current filesystem metadata. | Size in bytes or null for each observed file. | Annotate observed files with current size. | Use zero for an empty regular file. Use null if missing, nonregular or unavailable. | files.size |
 | Does not run commands, infer file effects or compute token usage. | commands | Execution list and provenance. | Consumes recorded-evidence. Supplies command-output. | Emit one entry per root or recorded descendant execution and retain recorded labels, command text and outcome. | command-executions | Correlated execution events and thread lineage. | Execution identity, recorded attributes and associated output evidence. | Identify recorded shell and script executions. | Keep repeated executions with distinct identities. Missing output does not erase a known execution. | commands.scope commands.entries commands.coverage |
-| Does not treat estimated output tokens as recorded model usage. | commands | Output measurements and their evidence status. | Consumes command-executions. Token estimates require a suitable tokenizer. | Measure known byte counts, detect truncation when supported, calculate retention and estimate tokens where possible. | command-output | Full and retained output evidence, truncation markers and model or tokenizer evidence. | Byte counts, truncation state, retention percentage, token estimate and tokenizer identity. | Measure retained model-facing command output. | Use UTF-8 bytes and exclude tool framing. Keep known zero distinct from unknown. A missing or zero denominator yields null retention. Do not reconstruct omitted output. | commands.bytes commands.tokens commands.truncation commands.coverage |
+| Does not treat estimated output tokens as recorded model usage. | commands | Output measurements and their evidence status. | Consumes command-executions. | Measure known byte counts, detect truncation when supported, calculate retention and estimate tokens where possible. | command-output | Captured and retained output evidence and truncation markers. | Byte counts, truncation state, retention percentage and rough captured token estimate. | Measure captured and retained command output. | Use UTF-8 bytes and exclude tool framing. Keep known zero distinct from unknown. A missing or zero denominator yields null retention. Do not reconstruct omitted output. | commands.bytes commands.tokens commands.truncation commands.coverage |
 | Does not select sessions, infer event meaning or calculate new measurements. | cli | Public field names, version and presentation semantics. | Consumes session-metadata and report results and current-codebase-size for token reports. Chart depends on turn summaries. | Combine shared metadata and report-specific results and render JSON or supported alternate formats. | report-output | Session descriptor, report results, diagnostics and format choice. | Versioned report and diagnostics. | Present one selected session in the requested report format. | Expose one session object and top-level result lists. Keep JSON stdout machine-readable and show data warnings within it. Chart gaps reflect missing turn data. Flatten turns across threads in recorded chronological order. | cli.json cli.schema cli.chart cli.chart-dependency files.command commands.scope sessions.metadata cli.partial-data |
 | Does not choose a report offset or produce report rows. | cli.audit | Readiness results and status for the current invocation. | Consumes project-scope, session-selection and recorded-evidence. Uses the CLI output contract for JSON and diagnostics. | Check whether Codex runs and whether eligible session history can be read. Report distinct failures and readiness status. | audit-readiness | Local Codex runtime and shared project selection and readability evidence. | Structured check results, version when known, readable count or null, and exit status. | Assess whether local reporting is ready for the project. | Use the same eligibility rules as reports. Distinguish zero matches from unknown. No model session, login request or history changes. | cli.audit cli.audit-output cli.audit-exit |
 | Does not compute sizes from session commits or individual file access counts. | tokens.history | Invocation-time aggregate checkout size. | Depends on project-scope. Supplies report-output. | Sum current bytes of existing tracked regular files. | current-codebase-size | Project root, Git tracked paths and current filesystem metadata. | Current byte total or null. | Measure the current checked-out codebase for token reports. | Exclude untracked and deleted paths, symlinks and submodule contents. Return null if there is no Git checkout or a reliable total cannot be measured. | tokens.checkout-size |
@@ -48,7 +48,7 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | sessions | Audit counts readable logs separately from indexed matches. Reports keep the original offset and return partial results with warnings if the selected evidence is unreadable. | discovery-readability | implicit-dependency | session-selection recorded-evidence audit-readiness |
 | files | Path identity uses recorded paths and lexical normalization. Aliases through symlinks or case differences can remain distinct. | file-identities | boundary | file-activity file-size |
 | tokens.attribution | Use recorded evidence for request grouping. Unclear group boundaries leave activity visible with unknown usage. Counter resets establish a new baseline. | request-evidence | boundary | recorded-evidence token-usage token-timeline |
-| commands | Measure full and retained content only when separately established. Missing model or tokenizer evidence leaves the token estimate unknown. Conflicting sizes leave retention unknown. | truncation-evidence | boundary | command-executions command-output |
+| commands | Measure full and retained content only when separately established. The rough token estimate requires captured command output. Conflicting sizes leave retention unknown. | truncation-evidence | boundary | command-executions command-output |
 | sessions | Index-only discovery can miss unindexed history. A failed lookup can report index coverage limits, but cannot identify a specific unseen session. | history-coverage | implicit-dependency | session-selection recorded-evidence audit-readiness |
 | sessions | Moved or deleted historical directories can make project membership indeterminate. Keep the observation unknown when checkout evidence is insufficient. | historical-paths | gap | project-scope session-selection file-activity |
 
@@ -63,7 +63,7 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | cli | Use JSON as the default output for token history. | cli.json | agreed |
 | cli | Run gh ludex tokens to report token activity for one project session. | cli.tokens | agreed |
 | cli | All three report commands accept an optional --session <number>. The default is 0 for the latest root session. Use -1 for the previous one, down to -9. Invalid arguments produce a stderr diagnostic. An unavailable offset produces the session discovery error. Both exit nonzero. | cli.session | agreed |
-| cli | The token JSON envelope contains schemaVersion, one session object with shared session metadata and a separate top-level rows array with chronological activity followed by any untimed session totals. Each row includes executing thread ID, agent, turn, timestamp, durationMs, a high-level type, a concise description and token counts. Keep token counts as integers or null for unavailable values. Write argument errors and operational diagnostics to stderr. Include data coverage warnings and structured session discovery failures in stdout as specified. | cli.schema | proposed |
+| cli | The token JSON envelope contains schemaVersion, one session object with shared session metadata and a separate top-level rows array with chronological activity followed by any untimed session totals. Each row includes executing thread ID, agent, agentRole, turn, timestamp, durationMs, a high-level type, a concise description and token counts. Keep token counts as integers or null for unavailable values. Write argument errors and operational diagnostics to stderr. Include data coverage warnings and structured session discovery failures in stdout as specified. | cli.schema | proposed |
 | sessions | Identify up to ten eligible interactive root Codex sessions in the current project. Descendant threads belong to their root session and do not occupy their own offsets. | sessions.project | agreed |
 | sessions | Use the canonical nearest Git checkout root as the project boundary. Ordinary subdirectories qualify and separate worktrees, clones and nested repositories stay distinct. Outside Git, use the canonical invocation directory and require an exact match with the recorded session working directory. | sessions.checkout | agreed |
 | sessions | Use local Codex App Server thread/list for discovery. Its cwd filter is exact. Page through eligible sources newest first and filter matches by checkout before applying the limit. Deduplicate by thread ID. For audit and reports alike, use useStateDbOnly=true so listing does not trigger metadata repair. Index-only discovery can miss unindexed sessions. A listing entry alone does not prove that its log is readable. Ignore archived sessions. Discover interactive roots with source kinds cli and vscode and include recorded scripted activity when it is part of a selected session or its recorded descendant history. A standalone codex exec run does not receive its own offset. If discovery cannot supply the requested offset, return a versioned JSON error on stdout and exit nonzero. Distinguish discovery failure from a completed lookup with no session at the requested offset. If lookup fails after connecting to the App Server, use the remaining discovery time to identify other indexed source kinds in the checkout and include any found in the error message. Do not scan unindexed logs as a fallback. | sessions.discovery | proposed |
@@ -75,23 +75,23 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | tokens.attribution | Codex JSONL uses call_id to correlate tool calls with results and records task boundaries. | tokens.calls | observed |
 | tokens.attribution | Emit usage once per model request when supported by recorded evidence. Summarize associated operations in the row description. Keep significant activity with null usage when a request cannot be identified. | tokens.attribution | proposed |
 | tokens.attribution | Pair calls and results by call_id within the executing thread. Merge adjacent operations of the same kind within an attributable group. Use deterministic descriptions and preserve ambiguous run_command entries as unknown commands. | tokens.grouping | proposed |
-| tokens.subagents | Label each row with the executing agent. Use main for the root thread, the recorded agent name or role for a child and subagent if neither was recorded. Describe delegations and distinct results in timeline order when observed. | tokens.subagent-step | agreed |
+| tokens.subagents | Label each row with the executing agent. Use main for the root thread, the recorded agent name or role for a child and subagent if neither was recorded. In JSON, expose the recorded role as agentRole or null when unavailable. In tables, prefer the recorded role in the thread legend and fall back to the agent label. Describe delegations and distinct results in timeline order when observed. | tokens.subagent-step | agreed |
 | tokens.subagents | Use the executing thread ID to keep usage distinct when agents share a name. Report each request once under the agent that ran it. Preserve unknown child usage as null when only the delegation is known and exclude child usage from parent totals. | tokens.subagent-usage | agreed |
 | tokens.attribution | Use cumulative snapshots to detect repeated usage within the executing thread. Derive deltas only between comparable snapshots whose counters did not decrease. After a reset, treat the new snapshot as a baseline. Leave ambiguous usage unknown. | tokens.dedup | proposed |
 | tokens.attribution | Report cached input as a subset of total input and reasoning output as a subset of total output where recorded. Never add these subsets again to the parent counts. If a subset exceeds its comparable parent count, preserve the parent count, report the subset as null and emit a diagnostic. | tokens.cached | proposed |
 | tokens.history | Keep attributable request counts even when some usage is missing. Use one recorded session_total row for a thread only when no request counts can be attributed to it. This row has null turn, timestamp and durationMs and follows activity rows. Never report detailed counts and a full total for the same thread. | tokens.totals | proposed |
 | tokens.history | Set top-level currentCodebaseSizeBytes in the token report to the sum of current byte sizes of existing Git-tracked regular files in the selected project checkout. Exclude untracked files, deleted paths, symlinks and submodule contents. Use zero for an empty measured checkout and null if there is no Git checkout or a reliable total is unavailable. Retain the recorded session commit when available. No historical size calculation is required. | tokens.checkout-size | agreed |
-| cli | For tokens only, offer --format json (default), --format table and --format chart for the selected session. Plot separate compact input and output charts in turn order. Use a gap when a turn total is unavailable. Exclude session_total rows from turn points. Flatten root and descendant turns into one chronological series. Treat each executing thread and local turn pair as distinct, and label by agent and turn. Use recorded turn start or the first timed row as the sort timestamp, then thread ID and local turn as tie-breakers. Do not align turns by their numbers across threads. | cli.chart | proposed |
+| cli | For tokens, offer --format json (default), --format table and --format chart for the selected session. Plot separate compact input and output charts in turn order. Use a gap when a turn total is unavailable. Exclude session_total rows from turn points. Flatten root and descendant turns into one chronological series. Treat each executing thread and local turn pair as distinct, and label by agent and turn. When the role is recorded, use agent / agentRole for the chart label. Use recorded turn start or the first timed row as the sort timestamp, then thread ID and local turn as tie-breakers. Do not align turns by their numbers across threads. | cli.chart | proposed |
 | cli | Go asciigraph v0.10.0 received a PASS in a direct-only Pulse review with zero advisories and flags and no dependencies. It is a candidate for terminal charting. | cli.chart-dependency | reviewed |
-| files | Run gh ludex files to report file activity for one selected project session. Use JSON by default. Include observed accesses by recorded descendants. | files.command | agreed |
+| files | Run gh ludex files to report file activity for one selected project session. Use JSON by default. With --format chart plot read and edit counts by path on separate scales and show counts for unresolved operations. Include observed accesses by recorded descendants. | files.command | agreed |
 | files | Aggregate observed reads and successful edits by normalized file path. Count at most once per file and category within an operation. | files.counts | agreed |
 | files | Resolve relative paths against the recorded operation working directory when available. Normalize dot segments without following symlinks or folding case for path identity. Show paths within the project root as relative and other paths as absolute. Leave unresolved paths out of per-file counts. | files.paths | agreed |
-| files | Report unresolved operations separately from per-file counts and describe the limits of the recorded evidence. Leave unattributed activity out of per-file counts, and exclude failed edits from edit counts. | files.observability | agreed |
+| files | Group unresolved operations by description and report the count for each description. Describe the limits of the recorded evidence. Leave unattributed activity out of per-file counts, and exclude failed edits from edit counts. | files.observability | agreed |
 | files | Report sizeBytes as the byte size of the current regular file when it can be obtained at invocation. An empty file has size 0. Use null if the file is missing, is not regular or its size cannot be obtained. The size describes the file at invocation. | files.size | agreed |
 | commands | Run gh ludex commands to report executions for one selected project session. Include executions from its recorded descendant threads when available. Use JSON by default. | commands.scope | agreed |
-| commands | Emit one row per recorded shell or script execution, including its recorded command text and executing thread ID. Include agent role, working directory and outcome when recorded. Preserve repeated executions and pair calls with results by ID within each thread. | commands.entries | agreed |
+| commands | Emit one row per recorded shell or script execution, including its recorded command text and executing thread ID. Include agent role, working directory and outcome when recorded. Include commandNames as a best-effort list of unique command labels in first-seen order. Skip here-document bodies. Keep up to three consecutive subcommand-like words after the executable and stop at flags or path-like arguments. Keep only the executable for common commands that take operands. The labels describe recorded syntax and may include commands skipped at runtime. Include filePaths as a sorted list of distinct path candidates from the recorded shell words and redirections. Candidates need no matching file on disk and do not establish file access. With --format chart rank command names and file paths and URLs by command row count. For chart URLs keep only the scheme and host and path and count each resulting label once per row. Sort counts descending and break ties alphabetically. Apply --limit n to each category after counting the session and show all entries when n is zero or omitted. Include urls as a separate sorted list of distinct HTTP and HTTPS URL candidates from the recorded command including inline Python code passed through -c or a here-document. Preserve repeated executions and pair calls with results by ID within each thread. | commands.entries | agreed |
 | commands | Use recorded evidence of the complete output for outputBytes and the actual model-facing result for modelOutputBytes. Count UTF-8 bytes of the output text when available, excluding tool framing and truncation notices. Leave a measurement null when the evidence does not establish it. | commands.bytes | agreed |
-| commands | Report modelOutputTokensEstimate for the retained command output using a tokenizer applicable to the recorded model. Identify the tokenizer used. Leave the estimate null when the text or tokenizer is unavailable. Request-level usage counters cannot identify exact command-output token counts. | commands.tokens | agreed |
+| commands | In command report schema version 2 report capturedOutputTokensEstimate from the output saved by Codex. Count runs of letters or digits and individual punctuation or symbols. Ignore whitespace and Codex persistence truncation markers. Use null when a reliable capture is unavailable. | commands.tokens | agreed |
 | commands | Report truncated as true or false when the record establishes whether output was omitted, and null when evidence is insufficient. Calculate retainedPercent as 100 times modelOutputBytes divided by outputBytes when both are known and outputBytes is positive and at least as large as modelOutputBytes. Use null otherwise. Report null and emit a diagnostic for conflicting measurements. | commands.truncation | agreed |
 | commands | Keep known fields when output or descendant history is missing. Preserve zero for known empty output, use null for unavailable measurements and never reconstruct omitted output from a truncation marker. | commands.coverage | agreed |
 | tokens.attribution | Keep timestamp as the UTC time of the usage event or activity record. For a usage row, durationMs is elapsed wall-clock time from the first reliably associated event to the usage event. For an activity-only row, use the recorded duration or a matched start and end. Use null when the interval cannot be established or the row is a session total. Durations can overlap across agents. | tokens.duration | proposed |
@@ -124,7 +124,7 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | files | Keep failed edits out of the edit count, and report the unresolved operation separately without inventing a path. | files.observability | A recorded edit fails and another operation lacks enough information to resolve its target. |
 | files | Report 0 for the empty file and null for the deleted file. Use an absolute path and the current size for the outside file if it can be statted. | files.size | An observed file is now empty, another has been deleted and another remains outside the project. |
 | commands | Report three execution rows with the correct thread IDs and count the repeated result once. | commands.descendants | A parent and two nested subagents run the same command. One result is recorded twice for the same call. |
-| commands | Report truncated as true and retainedPercent as 40. Estimate tokens for the retained output when both the retained text and tokenizer are available. | commands.retention | Recorded metadata establishes truncation and 400 of 1000 output bytes were retained, excluding the truncation notice. |
+| commands | Report truncated as true and retainedPercent as 40. Estimate tokens separately from the saved command capture when available. | commands.retention | Recorded metadata establishes truncation and 400 of 1000 output bytes were retained, excluding the truncation notice. |
 | commands | Keep the retained byte count and report truncated as true. Set outputBytes and retainedPercent to null. | commands.unknown | Only shortened model-facing output and a truncation marker are recorded. |
 | commands | Report both byte counts as 0 and truncated as false. Set retainedPercent to null because the denominator is zero. | commands.empty | The record confirms a completed command with no output and no truncation. |
 | cli | For each report command, offset 0 selects the latest session and -1 selects the previous session. Each successful report contains exactly one session. An omitted offset or an offset of 1 or -3 produces a diagnostic and exits nonzero. | cli.session-number | The project has three sessions ranked by most recent activity. |
@@ -160,6 +160,7 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | tokens | Show token activity for the latest project session as JSON. | Reports default to offset 0. Valid offsets are 0 through -9 when available. | tokens-latest | gh ludex tokens | cli.session cli.tokens cli.json | agreed |
 | tokens | Show the previous session as a terminal table. | --format is optional for tokens. Proposed values are json (default), table and chart. | tokens-table | gh ludex tokens --session -1 --format table | cli.session cli.tokens cli.chart | proposed |
 | tokens | Show input and output tokens by turn for the latest session. | --format chart selects the token chart. | tokens-chart | gh ludex tokens --format chart | cli.session cli.tokens cli.chart | proposed |
+| files | Plot read and edit counts by file for the previous session. | Use the shared report offset. | files-chart | gh ludex files --session -1 --format chart | cli.session files.command | agreed |
 | files | Show recorded file activity and current file sizes for the previous session as JSON. | Use the shared report offset. | files-previous | gh ludex files --session -1 | cli.session files.command files.size | agreed |
 | commands | Show recorded executions and output measurements for the latest session as JSON. | Use the default report offset. | commands-latest | gh ludex commands | cli.session commands.scope commands.bytes | agreed |
 | cli.audit | Check local Codex and readable project history. Proposed output is JSON with exit 0 when ready and 1 otherwise. | No session offset is needed. | audit | gh ludex audit | cli.audit cli.audit-output cli.audit-exit | proposed output and exit |
@@ -169,6 +170,7 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | cli.audit | Show audit usage without checking Codex or history. | --help takes no value. | audit-help | gh ludex audit --help | cli.help cli.audit | agreed |
 | files | Show file activity for the latest project session. | Use the default report offset. | files-latest | gh ludex files | cli.session files.command | agreed |
 | commands | Report an argument error and exit nonzero. | The offset falls outside the recent ten-session window. | invalid-session | gh ludex commands --session -10 | cli.session commands.scope | agreed |
+| commands | Rank command names and file paths and URLs by command row count. | Use a nonnegative limit per category. | commands-chart | gh ludex commands --format chart --limit 10 | cli.session cli.commands commands.entries | agreed |
 
 ### Command execution report
 
@@ -178,7 +180,7 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 import type { CommandReport } from "./report-types";
 
 export const commandReport: CommandReport = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   warnings: ["Full output was unavailable for one recorded command."],
   session: {
     id: "session-1",
@@ -193,10 +195,12 @@ export const commandReport: CommandReport = {
       threadId: "thread-2",
       agentRole: "explorer",
       command: "go test -v ./...",
+      commandNames: ["go test"],
+      filePaths: [],
+      urls: [],
       outputBytes: 1000,
       modelOutputBytes: 400,
-      modelOutputTokensEstimate: 106,
-      tokenizer: "o200k_base",
+      capturedOutputTokensEstimate: 106,
       truncated: true,
       retainedPercent: 40,
     },
@@ -204,10 +208,12 @@ export const commandReport: CommandReport = {
       threadId: "thread-1",
       agentRole: null,
       command: "python3 scripts/check.py",
+      commandNames: ["python3"],
+      filePaths: ["scripts/check.py"],
+      urls: [],
       outputBytes: null,
       modelOutputBytes: 285,
-      modelOutputTokensEstimate: null,
-      tokenizer: null,
+      capturedOutputTokensEstimate: null,
       truncated: true,
       retainedPercent: null,
     },
@@ -257,6 +263,7 @@ export const fileReport: FileReport = {
   unresolvedOperations: [
     {
       description: "Recorded shell operation has no reliably identifiable file path",
+      count: 2,
     },
   ],
   limitations: [
@@ -300,6 +307,7 @@ export interface SessionDiscoveryError {
 export interface TokenRow {
   threadId: string;
   agent: string;
+  agentRole: string | null;
   turn: number | null;
   timestamp: string | null;
   durationMs: number | null;
@@ -325,7 +333,7 @@ export interface FileActivity {
 
 export interface FileReport extends SessionReport {
   files: FileActivity[];
-  unresolvedOperations: { description: string }[];
+  unresolvedOperations: { description: string; count: number }[];
   limitations: string[];
 }
 
@@ -333,17 +341,20 @@ export interface CommandExecution {
   threadId: string;
   agentRole: string | null;
   command: string;
+  commandNames: string[];
+  filePaths: string[];
+  urls: string[];
   cwd?: string;
   outcome?: string;
   outputBytes: number | null;
   modelOutputBytes: number | null;
-  modelOutputTokensEstimate: number | null;
-  tokenizer: string | null;
+  capturedOutputTokensEstimate: number | null;
   truncated: boolean | null;
   retainedPercent: number | null;
 }
 
-export interface CommandReport extends SessionReport {
+export interface CommandReport extends Omit<SessionReport, "schemaVersion"> {
+  schemaVersion: 2;
   commands: CommandExecution[];
 }
 ```
@@ -371,6 +382,7 @@ export const tokenReport: TokenReport = {
     {
       threadId: "thread-1",
       agent: "main",
+      agentRole: null,
       turn: 1,
       timestamp: "2026-01-01T12:00:30Z",
       durationMs: 12000,
@@ -383,7 +395,8 @@ export const tokenReport: TokenReport = {
     },
     {
       threadId: "thread-2",
-      agent: "explorer",
+      agent: "Aristotle",
+      agentRole: "explorer",
       turn: 1,
       timestamp: "2026-01-01T12:01:00Z",
       durationMs: 8500,
@@ -397,6 +410,7 @@ export const tokenReport: TokenReport = {
     {
       threadId: "thread-1",
       agent: "main",
+      agentRole: null,
       turn: 1,
       timestamp: "2026-01-01T12:02:00Z",
       durationMs: null,
@@ -409,7 +423,8 @@ export const tokenReport: TokenReport = {
     },
     {
       threadId: "thread-2",
-      agent: "explorer",
+      agent: "Aristotle",
+      agentRole: "explorer",
       turn: null,
       timestamp: null,
       durationMs: null,

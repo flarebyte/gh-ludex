@@ -18,6 +18,7 @@ type Activity struct {
 
 type UnresolvedOperation struct {
 	Description string `json:"description"`
+	Count       int    `json:"count"`
 }
 
 type Result struct {
@@ -59,6 +60,7 @@ func Aggregate(projectRoot string, observations []session.Observation) Result {
 		},
 	}
 	byPath := make(map[string]Activity)
+	unresolvedCounts := make(map[string]int)
 	for _, observation := range observations {
 		found := classify(observation)
 		reads, unresolvedReads := normalizedPaths(found.cwd, found.reads)
@@ -74,9 +76,7 @@ func Aggregate(projectRoot string, observations []session.Observation) Result {
 			byPath[path] = activity
 		}
 		if found.unresolved != "" && (found.incomplete || unresolvedReads || unresolvedEdits) {
-			result.UnresolvedOperations = append(result.UnresolvedOperations, UnresolvedOperation{
-				Description: found.unresolved,
-			})
+			unresolvedCounts[found.unresolved]++
 		}
 	}
 	for path, activity := range byPath {
@@ -85,6 +85,12 @@ func Aggregate(projectRoot string, observations []session.Observation) Result {
 		result.Files = append(result.Files, activity)
 	}
 	sort.Slice(result.Files, func(i, j int) bool { return result.Files[i].Path < result.Files[j].Path })
+	for description, count := range unresolvedCounts {
+		result.UnresolvedOperations = append(result.UnresolvedOperations, UnresolvedOperation{
+			Description: description,
+			Count:       count,
+		})
+	}
 	sort.Slice(result.UnresolvedOperations, func(i, j int) bool {
 		return result.UnresolvedOperations[i].Description < result.UnresolvedOperations[j].Description
 	})

@@ -9,10 +9,11 @@ meta:
     - TestBuildReportsEmptyAndCanceledHistories
     - TestBuildUsesStructuredSuccessfulExit
     - TestCaptureOmissionMarkerIsNotMeasuredAsText
+    - TestEstimateCapturedTokens
     - TestExecutionDisputesDoNotChooseFirstRecord
     - TestExecutionEvidenceExcludesInteractionsAndDeclines
+    - TestRankLabelsByCountThenName
     - TestRetentionEvidenceAndFraming
-    - TestTokenizerReferenceVectorsAndBound
     - event
     - frame
     - raw

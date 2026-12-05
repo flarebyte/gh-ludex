@@ -3,6 +3,7 @@ root-help,gh ludex --help,--help takes no value.,Show available subcommands and 
 tokens-latest,gh ludex tokens,Reports default to offset 0. Valid offsets are 0 through -9 when available.,Show token activity for the latest project session as JSON.,agreed,cli.session cli.tokens cli.json,tokens
 tokens-table,gh ludex tokens --session -1 --format table,"--format is optional for tokens. Proposed values are json (default), table and chart.",Show the previous session as a terminal table.,proposed,cli.session cli.tokens cli.chart,tokens
 tokens-chart,gh ludex tokens --format chart,--format chart selects the token chart.,Show input and output tokens by turn for the latest session.,proposed,cli.session cli.tokens cli.chart,tokens
+files-chart,gh ludex files --session -1 --format chart,Use the shared report offset.,Plot read and edit counts by file for the previous session.,agreed,cli.session files.command,files
 files-previous,gh ludex files --session -1,Use the shared report offset.,Show recorded file activity and current file sizes for the previous session as JSON.,agreed,cli.session files.command files.size,files
 commands-latest,gh ludex commands,Use the default report offset.,Show recorded executions and output measurements for the latest session as JSON.,agreed,cli.session commands.scope commands.bytes,commands
 audit,gh ludex audit,No session offset is needed.,Check local Codex and readable project history. Proposed output is JSON with exit 0 when ready and 1 otherwise.,proposed output and exit,cli.audit cli.audit-output cli.audit-exit,cli.audit
@@ -12,3 +13,4 @@ commands-help,gh ludex commands --help,Help is available without session data.,S
 audit-help,gh ludex audit --help,--help takes no value.,Show audit usage without checking Codex or history.,agreed,cli.help cli.audit,cli.audit
 files-latest,gh ludex files,Use the default report offset.,Show file activity for the latest project session.,agreed,cli.session files.command,files
 invalid-session,gh ludex commands --session -10,The offset falls outside the recent ten-session window.,Report an argument error and exit nonzero.,agreed,cli.session commands.scope,commands
+commands-chart,gh ludex commands --format chart --limit 10,Use a nonnegative limit per category.,Rank command names and file paths and URLs by command row count.,agreed,cli.session cli.commands commands.entries,commands

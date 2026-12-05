@@ -1,0 +1,16 @@
+locator: internal/session/event_payloads.go
+meta:
+  function_list:
+    - completedSubagent
+    - legacyCollaborationKind
+    - mergeCommandCompletion
+    - sameJSON
+  import_files_list:
+    - bytes
+    - encoding/json
+    - reflect
+    - slices
+  language: go
+  method_list:
+    - threadEvidenceevent
+    - threadEvidenceresponse

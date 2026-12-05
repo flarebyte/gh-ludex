@@ -1,7 +1,7 @@
 import type { CommandReport } from "./report-types";
 
 export const commandReport: CommandReport = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   warnings: ["Full output was unavailable for one recorded command."],
   session: {
     id: "session-1",
@@ -16,10 +16,12 @@ export const commandReport: CommandReport = {
       threadId: "thread-2",
       agentRole: "explorer",
       command: "go test -v ./...",
+      commandNames: ["go test"],
+      filePaths: [],
+      urls: [],
       outputBytes: 1000,
       modelOutputBytes: 400,
-      modelOutputTokensEstimate: 106,
-      tokenizer: "o200k_base",
+      capturedOutputTokensEstimate: 106,
       truncated: true,
       retainedPercent: 40,
     },
@@ -27,10 +29,12 @@ export const commandReport: CommandReport = {
       threadId: "thread-1",
       agentRole: null,
       command: "python3 scripts/check.py",
+      commandNames: ["python3"],
+      filePaths: ["scripts/check.py"],
+      urls: [],
       outputBytes: null,
       modelOutputBytes: 285,
-      modelOutputTokensEstimate: null,
-      tokenizer: null,
+      capturedOutputTokensEstimate: null,
       truncated: true,
       retainedPercent: null,
     },

@@ -65,11 +65,15 @@ func run(args []string, stdout, stderr io.Writer) int {
 	flags.SetOutput(stderr)
 	session := 0
 	format := "json"
+	limit := 0
 	if name != "audit" {
 		flags.IntVar(&session, "session", session, "Session offset (default 0 for latest, -1 for previous, down to -9).")
 	}
-	if name == "tokens" {
-		flags.StringVar(&format, "format", format, "Output format: json, table, or chart (default json).")
+	if formats := reportFormats(name); formats != "" {
+		flags.StringVar(&format, "format", format, formats)
+	}
+	if name == "commands" {
+		flags.IntVar(&limit, "limit", 0, "Maximum entries per chart category (0 shows all).")
 	}
 	flags.Usage = func() {} // Print explicit help to stdout and leave parsing diagnostics on stderr.
 	if err := flags.Parse(args[1:]); err != nil {
@@ -87,18 +91,23 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "gh ludex %s: --session must be between -9 and 0.\n", name)
 		return 2
 	}
-	if name == "tokens" && format != "json" && format != "table" && format != "chart" {
-		fmt.Fprintf(stderr, "gh ludex tokens: invalid --format %q. Use json, table, or chart.\n", format)
+	if format != "json" && format != "chart" && !(name == "tokens" && format == "table") {
+		fmt.Fprintf(stderr, "gh ludex %s: invalid --format %q. Use %s.\n", name, format, reportFormats(name))
+		return 2
+	}
+
+	if limit < 0 || (limit > 0 && format != "chart") {
+		fmt.Fprintln(stderr, "gh ludex commands: --limit must be nonnegative and requires --format chart.")
 		return 2
 	}
 
 	if name == "audit" {
 		return audit.Run(stdout)
 	}
-	return runReport(name, format, session, stdout)
+	return runReport(name, format, session, limit, stdout)
 }
 
-func runReport(name, format string, offset int, stdout io.Writer) int {
+func runReport(name, format string, offset, limit int, stdout io.Writer) int {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	envelope, history, err := report.Load(ctx, offset)
@@ -123,11 +132,23 @@ func runReport(name, format string, offset int, stdout io.Writer) int {
 		}
 		return 0
 	case "commands":
+		if format == "chart" {
+			if err := commands.WriteChart(ctx, stdout, envelope, history, limit); err != nil {
+				return 1
+			}
+			return 0
+		}
 		result = commands.Build(ctx, envelope, history)
 	case "files":
 		activity := files.Aggregate(envelope.Session.ProjectRoot, history.Observations)
 		if len(activity.Files) == 0 && len(activity.UnresolvedOperations) == 0 && len(envelope.Warnings) == 0 {
 			envelope.Warnings = append(envelope.Warnings, "file_activity_unavailable")
+		}
+		if format == "chart" {
+			if err := files.WriteChart(stdout, envelope, activity); err != nil {
+				return 1
+			}
+			return 0
 		}
 		result = struct {
 			report.Envelope
@@ -140,6 +161,17 @@ func runReport(name, format string, offset int, stdout io.Writer) int {
 	return 0
 }
 
+func reportFormats(name string) string {
+	switch name {
+	case "tokens":
+		return "json, table, or chart"
+	case "files", "commands":
+		return "json or chart"
+	default:
+		return ""
+	}
+}
+
 func printCommandHelp(w io.Writer, name, description string) {
 	fmt.Fprintln(w, description)
 	fmt.Fprintln(w)
@@ -147,16 +179,23 @@ func printCommandHelp(w io.Writer, name, description string) {
 	if name != "audit" {
 		fmt.Fprint(w, " [--session <number>]")
 	}
-	if name == "tokens" {
+	formats := reportFormats(name)
+	if formats != "" {
 		fmt.Fprint(w, " [--format <format>]")
+	}
+	if name == "commands" {
+		fmt.Fprint(w, " [--limit <n>]")
 	}
 	fmt.Fprintln(w, "\n\nFlags:")
 	fmt.Fprintln(w, "  --help       Show help")
 	if name != "audit" {
 		fmt.Fprintln(w, "  --session    Defaults to 0 (latest). Use -1 for previous, down to -9.")
 	}
-	if name == "tokens" {
-		fmt.Fprintln(w, "  --format     json (default), table, or chart")
+	if formats != "" {
+		fmt.Fprintf(w, "  --format     %s (default json)\n", formats)
+	}
+	if name == "commands" {
+		fmt.Fprintln(w, "  --limit      Maximum entries per chart category (0 shows all)")
 	}
 	if name != "audit" {
 		fmt.Fprintf(w, "\nExamples:\n  gh ludex %s\n  gh ludex %s --session -1\n", name, name)

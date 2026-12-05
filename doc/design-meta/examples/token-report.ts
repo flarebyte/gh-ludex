@@ -16,6 +16,7 @@ export const tokenReport: TokenReport = {
     {
       threadId: "thread-1",
       agent: "main",
+      agentRole: null,
       turn: 1,
       timestamp: "2026-01-01T12:00:30Z",
       durationMs: 12000,
@@ -28,7 +29,8 @@ export const tokenReport: TokenReport = {
     },
     {
       threadId: "thread-2",
-      agent: "explorer",
+      agent: "Aristotle",
+      agentRole: "explorer",
       turn: 1,
       timestamp: "2026-01-01T12:01:00Z",
       durationMs: 8500,
@@ -42,6 +44,7 @@ export const tokenReport: TokenReport = {
     {
       threadId: "thread-1",
       agent: "main",
+      agentRole: null,
       turn: 1,
       timestamp: "2026-01-01T12:02:00Z",
       durationMs: null,
@@ -54,7 +57,8 @@ export const tokenReport: TokenReport = {
     },
     {
       threadId: "thread-2",
-      agent: "explorer",
+      agent: "Aristotle",
+      agentRole: "explorer",
       turn: null,
       timestamp: null,
       durationMs: null,

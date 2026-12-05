@@ -2,26 +2,17 @@ locator: internal/session/events.go
 meta:
   function_list:
     - RecordedDirectory
-    - completedSubagent
     - decodeArguments
     - eventOutcome
-    - legacyCollaborationKind
-    - mergeCommandCompletion
-    - sameJSON
   import_files_list:
-    - bytes
     - encoding/json
     - net/url
     - path/filepath
-    - reflect
-    - slices
     - strings
     - time
   language: go
   method_list:
     - commandConflictsAny
     - threadEvidenceaccept
-    - threadEvidenceevent
     - threadEvidenceincomplete
     - threadEvidenceoperation
-    - threadEvidenceresponse

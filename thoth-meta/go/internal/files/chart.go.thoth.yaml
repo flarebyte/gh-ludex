@@ -1,0 +1,13 @@
+locator: internal/files/chart.go
+meta:
+  function_list:
+    - WriteChart
+    - writeFilePlot
+  import_files_list:
+    - bufio
+    - fmt
+    - github.com/flarebyte/gh-ludex/internal/report
+    - github.com/flarebyte/gh-ludex/internal/terminal
+    - io
+    - strings
+  language: go

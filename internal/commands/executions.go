@@ -13,17 +13,19 @@ import (
 )
 
 type Execution struct {
-	ThreadID                  string   `json:"threadId"`
-	AgentRole                 *string  `json:"agentRole"`
-	Command                   string   `json:"command"`
-	CWD                       string   `json:"cwd,omitempty"`
-	Outcome                   string   `json:"outcome,omitempty"`
-	OutputBytes               *int64   `json:"outputBytes"`
-	ModelOutputBytes          *int64   `json:"modelOutputBytes"`
-	ModelOutputTokensEstimate *int     `json:"modelOutputTokensEstimate"`
-	Tokenizer                 *string  `json:"tokenizer"`
-	Truncated                 *bool    `json:"truncated"`
-	RetainedPercent           *float64 `json:"retainedPercent"`
+	ThreadID                     string   `json:"threadId"`
+	AgentRole                    *string  `json:"agentRole"`
+	Command                      string   `json:"command"`
+	CommandNames                 []string `json:"commandNames"`
+	FilePaths                    []string `json:"filePaths"`
+	URLs                         []string `json:"urls"`
+	CWD                          string   `json:"cwd,omitempty"`
+	Outcome                      string   `json:"outcome,omitempty"`
+	OutputBytes                  *int64   `json:"outputBytes"`
+	ModelOutputBytes             *int64   `json:"modelOutputBytes"`
+	CapturedOutputTokensEstimate *int     `json:"capturedOutputTokensEstimate"`
+	Truncated                    *bool    `json:"truncated"`
+	RetainedPercent              *float64 `json:"retainedPercent"`
 }
 
 type Report struct {
@@ -33,12 +35,15 @@ type Report struct {
 
 // Bound JSON expansion across the command array. Envelope metadata is separate.
 const maxCommandRowsBytes = 8 << 20
+const unlimitedCommandRows = -1
+const commandSchemaVersion = 2
 
 func Build(ctx context.Context, envelope report.Envelope, history session.History) Report {
 	return build(ctx, envelope, history, maxCommandRowsBytes)
 }
 
 func build(ctx context.Context, envelope report.Envelope, history session.History, budget int) Report {
+	envelope.SchemaVersion = commandSchemaVersion
 	result := Report{Envelope: envelope, Commands: []Execution{}}
 	if result.Warnings == nil {
 		result.Warnings = []string{}
@@ -63,17 +68,19 @@ func build(ctx context.Context, envelope report.Envelope, history session.Histor
 		if !ok {
 			continue
 		}
-		// Check large strings before encoding and charge the actual escaped JSON size.
-		if len(row.Command)+len(row.ThreadID)+len(row.CWD) > budget {
-			result.warn("command_report_size_limit")
-			break
+		if budget != unlimitedCommandRows {
+			// Check large strings before encoding and charge the actual escaped JSON size.
+			if len(row.Command)+len(row.ThreadID)+len(row.CWD) > budget {
+				result.warn("command_report_size_limit")
+				break
+			}
+			encoded, err := json.Marshal(row)
+			if err != nil || len(encoded)+1 > budget {
+				result.warn("command_report_size_limit")
+				break
+			}
+			budget -= len(encoded) + 1
 		}
-		encoded, err := json.Marshal(row)
-		if err != nil || len(encoded)+1 > budget {
-			result.warn("command_report_size_limit")
-			break
-		}
-		budget -= len(encoded) + 1
 		seen[id] = true
 		at := observation.StartedAt
 		if at == nil {
@@ -122,17 +129,21 @@ func (r *Report) execution(observation session.Observation) (Execution, bool) {
 	}
 	args := observation.CommandArguments()
 	command := args.Text
+	var argv []string
 	if command == "" {
-		command = quoteCommand(args.Argv)
+		argv = args.Argv
+		command = quoteCommand(argv)
 	}
 	if command == "" && !conflicts.Command {
-		command = quoteCommand(event.Command)
+		argv = event.Command
+		command = quoteCommand(argv)
 	}
 	if command == "" {
 		r.warn("command_text_unavailable")
 		return Execution{}, false
 	}
-	row := Execution{ThreadID: observation.ThreadID, Command: command}
+	names, paths, urls := commandSummary(args.Text, argv)
+	row := Execution{ThreadID: observation.ThreadID, Command: command, CommandNames: names, FilePaths: paths, URLs: urls}
 	if !conflicts.Directory {
 		row.CWD = session.RecordedDirectory(event.CWD)
 		if event.CWD == "" {
@@ -145,10 +156,16 @@ func (r *Report) execution(observation session.Observation) (Execution, bool) {
 	if observation.AgentRole != "" {
 		row.AgentRole = &observation.AgentRole
 	}
-	if hasEvent && !conflicts.Capture && hasCompletedCapture(event) {
-		row.OutputBytes = completeOutputBytes(event.AggregatedOutput)
+	if hasEvent && !conflicts.Capture {
+		if hasCompletedCapture(event) {
+			row.OutputBytes = completeOutputBytes(event.AggregatedOutput)
+		}
+		if event.AggregatedOutput != nil && (event.ExitCode == nil || *event.ExitCode >= 0) {
+			estimate := estimateCapturedTokens(*event.AggregatedOutput)
+			row.CapturedOutputTokensEstimate = &estimate
+		}
 	}
-	r.measure(&row, retained, event.AggregatedOutput, observation.Model)
+	r.measure(&row, retained, event.AggregatedOutput)
 	return row, true
 }
 

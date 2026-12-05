@@ -1,5 +1,8 @@
 version: 1
 files: [{
+	source:      "github:flarebyte:baldrick-reserve:shared/go/gh-extension/ready.sh"
+	destination: "ready.sh"
+}, {
 	source:      "github:flarebyte:baldrick-reserve:shared/go/all/pipeline-go-maat.thoth.cue"
 	destination: "pipeline-go-maat.thoth.cue"
 }, {

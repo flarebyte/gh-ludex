@@ -27,6 +27,7 @@ export interface SessionDiscoveryError {
 export interface TokenRow {
   threadId: string;
   agent: string;
+  agentRole: string | null;
   turn: number | null;
   timestamp: string | null;
   durationMs: number | null;
@@ -52,7 +53,7 @@ export interface FileActivity {
 
 export interface FileReport extends SessionReport {
   files: FileActivity[];
-  unresolvedOperations: { description: string }[];
+  unresolvedOperations: { description: string; count: number }[];
   limitations: string[];
 }
 
@@ -60,16 +61,19 @@ export interface CommandExecution {
   threadId: string;
   agentRole: string | null;
   command: string;
+  commandNames: string[];
+  filePaths: string[];
+  urls: string[];
   cwd?: string;
   outcome?: string;
   outputBytes: number | null;
   modelOutputBytes: number | null;
-  modelOutputTokensEstimate: number | null;
-  tokenizer: string | null;
+  capturedOutputTokensEstimate: number | null;
   truncated: boolean | null;
   retainedPercent: number | null;
 }
 
-export interface CommandReport extends SessionReport {
+export interface CommandReport extends Omit<SessionReport, "schemaVersion"> {
+  schemaVersion: 2;
   commands: CommandExecution[];
 }
