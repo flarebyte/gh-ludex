@@ -6,19 +6,23 @@ The Python end-to-end tests use fixture histories and a simulated Codex CLI.
 
 ## Verify a change
 
-Developers and AI agents should run these commands in order from the repository
-root with the Flarebyte extension installed.
+With the Flarebyte extension installed, run the PR readiness checks from the
+repository root.
 
 ```sh
-gh flarebyte format
-gh flarebyte lint
-gh flarebyte cc
-gh flarebyte complex
-gh flarebyte meta
-gh flarebyte build
+bash ./ready.sh
 ```
 
-Review the generated metadata changes and check the build artifacts in `build/`.
+The script runs Flarebyte format, lint, test, cc, complex, meta, and e2e in
+order. It checks that you are on a feature branch and that the working copy
+of `main.project.yaml` differs from local `main` or, if absent, `origin/main`.
+Any failed check gives the script a nonzero exit status. Review changes
+produced by format and meta before committing.
+
+Run `gh flarebyte build` to build separately and inspect the output in `build/`.
+
+Baldrick Reserve owns the shared script at `shared/go/gh-extension/ready.sh`.
+Apply changes there first, then sync the local copy with `gh arrow sync`.
 
 Run the same test suites as [pull request CI](.github/workflows/ci.yml).
 
