@@ -15,6 +15,7 @@ for local checks.
 | [`internal/report`](internal/report) | Session metadata, shared report loading, and discovery errors |
 | [`internal/audit`](internal/audit) | Codex availability and session readability checks |
 | [`internal/tokens`](internal/tokens), [`internal/files`](internal/files), [`internal/commands`](internal/commands) | Report-specific aggregation and rendering |
+| [`internal/terminal`](internal/terminal) | Shared terminal text escaping, wrapping, and label shortening |
 
 ## Report flow
 
@@ -28,7 +29,9 @@ for local checks.
    root's report. Standalone scripted runs have no report offset.
 4. The report package supplies session metadata and warnings alongside the
    observations. The command-specific package aggregates the result. Reports
-   use JSON by default, and the token command also supports table and chart output.
+   use JSON by default. `tokens`, `files`, and `commands` all support
+   `--format chart`. `tokens` also supports `--format table`. The command
+   chart accepts `--limit` to cap the entries shown per category.
 
 ## Handling incomplete history
 

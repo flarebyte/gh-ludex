@@ -44,8 +44,11 @@ Run `gh ludex files` for the latest indexed project session, or
 use `--session -1` for the previous one. The JSON report includes file reads
 and successful edits identifiable in the selected session and its recorded
 descendants. Paths are relative to the checkout where possible. File sizes
-reflect the files at invocation time. Use `gh ludex files --session -1 --format chart`
-to plot read and edit counts by path for the previous session.
+reflect the files at invocation time. The `unresolvedOperations` array groups
+entries by description. Sum their `count` values to get the total.
+
+Use `gh ludex files --session -1 --format chart` to plot read and edit counts
+by path for the previous session.
 
 ## Token history
 
@@ -58,18 +61,22 @@ unavailable data and zero marks a recorded zero.
 
 ## Command executions
 
-Run `gh ludex commands` for recorded shell and script
-executions, including output size and retention where supported by the
-log. The command text is shown, and recorded output stays out of the report.
-Command report schema version 2 provides `capturedOutputTokensEstimate` as
-a rough count of word runs, punctuation, and symbols in the output saved by
-Codex. It replaces `modelOutputTokensEstimate` and `tokenizer`. Command
-reports include a warning when the 8 MiB limit for encoded command rows is reached.
+Run `gh ludex commands` for recorded shell and script executions. The JSON
+report includes original command text and extracted URLs, which can contain
+credentials. It reports measurements without including the raw command output.
+
+In command report schema version 2, `capturedOutputTokensEstimate` replaces
+`modelOutputTokensEstimate` and `tokenizer`. It roughly counts word runs,
+punctuation, and symbols in the output saved by Codex. `modelOutputBytes`
+requires evidence of which output reached the model. It and `retainedPercent`
+can be null even when the capture estimate is available. JSON reports include
+a warning when the 8 MiB limit for encoded command rows is reached.
 
 Run `gh ludex commands --format chart --limit 10` to rank command names,
 file paths, and URLs by how many recorded command rows mention them. Omit
 `--limit` to show every entry. The URL chart groups by scheme, host, and
-path and omits userinfo, query strings, and fragments.
+path and omits userinfo, query strings, and fragments. Chart labels can still
+contain sensitive paths or command names.
 
 ## Contributing
 
