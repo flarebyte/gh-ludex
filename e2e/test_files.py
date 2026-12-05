@@ -102,8 +102,8 @@ class FilesTest(unittest.TestCase):
             dict(path="typed", readCount=0, editCount=1, sizeBytes=None),
         ])
         self.assertEqual(data["unresolvedOperations"], [
-            {"description": "Recorded edit could not be attributed to a file"},
-            {"description": "Recorded shell operation has no reliably identifiable file path"},
+            {"description": "Recorded edit could not be attributed to a file", "count": 1},
+            {"description": "Recorded shell operation has no reliably identifiable file path", "count": 1},
         ])
         self.assertFalse((self.project / "sentinel").exists())
         first_stdout = self.last_stdout

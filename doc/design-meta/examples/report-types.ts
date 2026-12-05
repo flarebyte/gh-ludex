@@ -53,7 +53,7 @@ export interface FileActivity {
 
 export interface FileReport extends SessionReport {
   files: FileActivity[];
-  unresolvedOperations: { description: string }[];
+  unresolvedOperations: { description: string; count: number }[];
   limitations: string[];
 }
 

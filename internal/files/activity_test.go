@@ -62,7 +62,7 @@ func TestAggregateCountsNormalizedEvidenceAcrossThreads(t *testing.T) {
 	if !reflect.DeepEqual(got.Files, want) {
 		t.Fatalf("activity = %+v, want %+v", got.Files, want)
 	}
-	if want := []UnresolvedOperation{{unresolvedShell}, {unresolvedShell}}; !reflect.DeepEqual(got.UnresolvedOperations, want) {
+	if want := []UnresolvedOperation{{Description: unresolvedShell, Count: 2}}; !reflect.DeepEqual(got.UnresolvedOperations, want) {
 		t.Fatalf("unresolved = %+v, want %+v", got.UnresolvedOperations, want)
 	}
 	if repeated := Aggregate(root, observations); !reflect.DeepEqual(got, repeated) {
@@ -106,7 +106,7 @@ func TestAggregateRecognizesOnlyProvenLegacyOperations(t *testing.T) {
 	if !reflect.DeepEqual(got.Files, want) {
 		t.Fatalf("activity = %+v, want %+v", got.Files, want)
 	}
-	if want := []UnresolvedOperation{{unresolvedPatch}, {unresolvedShell}, {unresolvedShell}, {unresolvedShell}}; !reflect.DeepEqual(got.UnresolvedOperations, want) {
+	if want := []UnresolvedOperation{{Description: unresolvedPatch, Count: 1}, {Description: unresolvedShell, Count: 3}}; !reflect.DeepEqual(got.UnresolvedOperations, want) {
 		t.Fatalf("unresolved = %+v, want %+v", got.UnresolvedOperations, want)
 	}
 }
@@ -141,7 +141,7 @@ func TestAggregateRejectsMalformedAndUnconfirmedOperations(t *testing.T) {
 			}
 			var warnings []UnresolvedOperation
 			if tc.warning != "" {
-				warnings = append(warnings, UnresolvedOperation{Description: tc.warning})
+				warnings = append(warnings, UnresolvedOperation{Description: tc.warning, Count: 1})
 			}
 			if len(got.UnresolvedOperations) != len(warnings) ||
 				len(warnings) != 0 && got.UnresolvedOperations[0] != warnings[0] {
@@ -188,7 +188,7 @@ func TestAggregateStructuredMoveKeepsKnownPathsAlongsideUnknownChanges(t *testin
 	payload := json.RawMessage(`{"success":true,"changes":{"old":{"type":"update","move_path":"new"},"unknown":{"type":"unknown"}}}`)
 	got := Aggregate(root, []session.Observation{{EventKind: "patch_apply_end", Payload: payload, CWD: root}})
 	want := []Activity{{Path: "new", EditCount: 1}, {Path: "old", EditCount: 1}}
-	if !reflect.DeepEqual(got.Files, want) || !reflect.DeepEqual(got.UnresolvedOperations, []UnresolvedOperation{{unresolvedPatch}}) {
+	if !reflect.DeepEqual(got.Files, want) || !reflect.DeepEqual(got.UnresolvedOperations, []UnresolvedOperation{{Description: unresolvedPatch, Count: 1}}) {
 		t.Fatalf("unexpected move evidence: %+v", got)
 	}
 }

@@ -19,6 +19,7 @@ export const fileReport: FileReport = {
   unresolvedOperations: [
     {
       description: "Recorded shell operation has no reliably identifiable file path",
+      count: 2,
     },
   ],
   limitations: [
