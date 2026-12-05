@@ -304,3 +304,16 @@ func TestBuildUsesStructuredSuccessfulExit(t *testing.T) {
 	}
 	value(t, got.Commands[0].OutputBytes, int64(0))
 }
+
+func TestRankLabelsByCountThenName(t *testing.T) {
+	rows := []Execution{
+		{CommandNames: []string{"z", "ls", "cat"}},
+		{CommandNames: []string{"z", "ls"}},
+		{CommandNames: []string{"z"}},
+		{CommandNames: []string{"a"}},
+	}
+	want := []rankedLabel{{"z", 3}, {"ls", 2}, {"a", 1}, {"cat", 1}}
+	if got := rankLabels(rows, func(row Execution) []string { return row.CommandNames }); !slices.Equal(got, want) {
+		t.Fatalf("ranked labels = %v, want %v", got, want)
+	}
+}

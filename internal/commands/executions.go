@@ -35,6 +35,7 @@ type Report struct {
 
 // Bound JSON expansion across the command array. Envelope metadata is separate.
 const maxCommandRowsBytes = 8 << 20
+const unlimitedCommandRows = -1
 const commandSchemaVersion = 2
 
 func Build(ctx context.Context, envelope report.Envelope, history session.History) Report {
@@ -67,17 +68,19 @@ func build(ctx context.Context, envelope report.Envelope, history session.Histor
 		if !ok {
 			continue
 		}
-		// Check large strings before encoding and charge the actual escaped JSON size.
-		if len(row.Command)+len(row.ThreadID)+len(row.CWD) > budget {
-			result.warn("command_report_size_limit")
-			break
+		if budget != unlimitedCommandRows {
+			// Check large strings before encoding and charge the actual escaped JSON size.
+			if len(row.Command)+len(row.ThreadID)+len(row.CWD) > budget {
+				result.warn("command_report_size_limit")
+				break
+			}
+			encoded, err := json.Marshal(row)
+			if err != nil || len(encoded)+1 > budget {
+				result.warn("command_report_size_limit")
+				break
+			}
+			budget -= len(encoded) + 1
 		}
-		encoded, err := json.Marshal(row)
-		if err != nil || len(encoded)+1 > budget {
-			result.warn("command_report_size_limit")
-			break
-		}
-		budget -= len(encoded) + 1
 		seen[id] = true
 		at := observation.StartedAt
 		if at == nil {

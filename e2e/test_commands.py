@@ -51,13 +51,13 @@ PY"""
             env = dict(os.environ, PATH=str(fixture.path), CODEX_HOME=str(fixture.home), LUDEX_PROJECT=str(project),
                        LUDEX_SCENARIO="commands")
 
-            def run(name):
-                result = subprocess.run([fixture.binary, name], env=env, cwd=project,
+            def run(name, *args, parse_json=True):
+                result = subprocess.run([fixture.binary, name, *args], env=env, cwd=project,
                                         check=True, capture_output=True, text=True, timeout=35)
                 self.assertEqual(result.stderr, "")
                 self.assertNotIn("x" * 200, result.stdout)
                 self.assertNotIn("Z" * 1000, result.stdout)
-                return json.loads(result.stdout)
+                return json.loads(result.stdout) if parse_json else result.stdout
 
             before = {p.name: p.read_bytes() for p in fixture.sessions.iterdir()}
             data = run("commands")
@@ -86,6 +86,12 @@ PY"""
             self.assertEqual(nested["capturedOutputTokensEstimate"], 0)
             self.assertEqual((repeat["outputBytes"], repeat["modelOutputBytes"]), (2, 2))
             self.assertIn("command_output_incomplete", data["warnings"])
+            chart = run("commands", "--format", "chart", "--limit", "1", parse_json=False)
+            bars = [line.split("|")[2].strip() for line in chart.splitlines() if line.startswith("  |")]
+            self.assertEqual(bars, ["4  curl", "4  sentinel.txt", "4  https://example.com/a"])
+            full_chart = run("commands", "--format", "chart", parse_json=False)
+            self.assertIn("4  python3", full_chart)
+            self.assertIn("4  https://python.example/b", full_chart)
             (fixture.sessions / "grandchild.jsonl").unlink()
             partial = run("commands")
             self.assertEqual(len(partial["commands"]), 3)

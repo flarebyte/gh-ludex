@@ -1,0 +1,17 @@
+locator: internal/commands/chart.go
+meta:
+  function_list:
+    - WriteChart
+    - rankLabels
+    - writeRanking
+  import_files_list:
+    - bufio
+    - context
+    - fmt
+    - github.com/flarebyte/gh-ludex/internal/report
+    - github.com/flarebyte/gh-ludex/internal/session
+    - github.com/flarebyte/gh-ludex/internal/terminal
+    - io
+    - sort
+    - strings
+  language: go

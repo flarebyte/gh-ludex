@@ -24,6 +24,9 @@ func TestUsageRoutesOutput(t *testing.T) {
 		{[]string{"unknown"}, 2, "unknown command"},
 		{[]string{"audit", "extra"}, 2, "unexpected argument"},
 		{[]string{"commands", "--session", "-10"}, 2, "between -9 and 0"},
+		{[]string{"commands", "--help"}, 0, "--limit"},
+		{[]string{"commands", "--format", "chart", "--limit", "-1"}, 2, "--limit must be nonnegative"},
+		{[]string{"commands", "--limit", "3"}, 2, "requires --format chart"},
 		{[]string{"tokens", "--session", "0", "--format", "bad"}, 2, "invalid --format"},
 		{[]string{"files", "--session", "abc"}, 2, "invalid value"},
 	} {

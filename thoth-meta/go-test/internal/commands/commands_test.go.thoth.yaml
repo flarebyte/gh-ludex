@@ -12,6 +12,7 @@ meta:
     - TestEstimateCapturedTokens
     - TestExecutionDisputesDoNotChooseFirstRecord
     - TestExecutionEvidenceExcludesInteractionsAndDeclines
+    - TestRankLabelsByCountThenName
     - TestRetentionEvidenceAndFraming
     - event
     - frame

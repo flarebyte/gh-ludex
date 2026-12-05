@@ -66,6 +66,10 @@ a rough count of word runs, punctuation, and symbols in the output saved by
 Codex. It replaces `modelOutputTokensEstimate` and `tokenizer`. Command
 reports include a warning when the 8 MiB limit for encoded command rows is reached.
 
+Run `gh ludex commands --format chart --limit 10` to rank command names,
+file paths, and URLs by how many recorded command rows mention them. Omit
+`--limit` to show every entry.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for local checks and routine

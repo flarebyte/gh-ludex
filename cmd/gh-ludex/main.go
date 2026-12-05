@@ -65,11 +65,15 @@ func run(args []string, stdout, stderr io.Writer) int {
 	flags.SetOutput(stderr)
 	session := 0
 	format := "json"
+	limit := 0
 	if name != "audit" {
 		flags.IntVar(&session, "session", session, "Session offset (default 0 for latest, -1 for previous, down to -9).")
 	}
 	if formats := reportFormats(name); formats != "" {
 		flags.StringVar(&format, "format", format, formats)
+	}
+	if name == "commands" {
+		flags.IntVar(&limit, "limit", 0, "Maximum entries per chart category (0 shows all).")
 	}
 	flags.Usage = func() {} // Print explicit help to stdout and leave parsing diagnostics on stderr.
 	if err := flags.Parse(args[1:]); err != nil {
@@ -92,13 +96,18 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 
+	if limit < 0 || (limit > 0 && format != "chart") {
+		fmt.Fprintln(stderr, "gh ludex commands: --limit must be nonnegative and requires --format chart.")
+		return 2
+	}
+
 	if name == "audit" {
 		return audit.Run(stdout)
 	}
-	return runReport(name, format, session, stdout)
+	return runReport(name, format, session, limit, stdout)
 }
 
-func runReport(name, format string, offset int, stdout io.Writer) int {
+func runReport(name, format string, offset, limit int, stdout io.Writer) int {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	envelope, history, err := report.Load(ctx, offset)
@@ -123,6 +132,12 @@ func runReport(name, format string, offset int, stdout io.Writer) int {
 		}
 		return 0
 	case "commands":
+		if format == "chart" {
+			if err := commands.WriteChart(ctx, stdout, envelope, history, limit); err != nil {
+				return 1
+			}
+			return 0
+		}
 		result = commands.Build(ctx, envelope, history)
 	case "files":
 		activity := files.Aggregate(envelope.Session.ProjectRoot, history.Observations)
@@ -150,7 +165,7 @@ func reportFormats(name string) string {
 	switch name {
 	case "tokens":
 		return "json, table, or chart"
-	case "files":
+	case "files", "commands":
 		return "json or chart"
 	default:
 		return ""
@@ -168,6 +183,9 @@ func printCommandHelp(w io.Writer, name, description string) {
 	if formats != "" {
 		fmt.Fprint(w, " [--format <format>]")
 	}
+	if name == "commands" {
+		fmt.Fprint(w, " [--limit <n>]")
+	}
 	fmt.Fprintln(w, "\n\nFlags:")
 	fmt.Fprintln(w, "  --help       Show help")
 	if name != "audit" {
@@ -175,6 +193,9 @@ func printCommandHelp(w io.Writer, name, description string) {
 	}
 	if formats != "" {
 		fmt.Fprintf(w, "  --format     %s (default json)\n", formats)
+	}
+	if name == "commands" {
+		fmt.Fprintln(w, "  --limit      Maximum entries per chart category (0 shows all)")
 	}
 	if name != "audit" {
 		fmt.Fprintf(w, "\nExamples:\n  gh ludex %s\n  gh ludex %s --session -1\n", name, name)

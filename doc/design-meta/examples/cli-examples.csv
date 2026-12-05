@@ -13,3 +13,4 @@ commands-help,gh ludex commands --help,Help is available without session data.,S
 audit-help,gh ludex audit --help,--help takes no value.,Show audit usage without checking Codex or history.,agreed,cli.help cli.audit,cli.audit
 files-latest,gh ludex files,Use the default report offset.,Show file activity for the latest project session.,agreed,cli.session files.command,files
 invalid-session,gh ludex commands --session -10,The offset falls outside the recent ten-session window.,Report an argument error and exit nonzero.,agreed,cli.session commands.scope,commands
+commands-chart,gh ludex commands --format chart --limit 10,Use a nonnegative limit per category.,Rank command names and file paths and URLs by command row count.,agreed,cli.session cli.commands commands.entries,commands
