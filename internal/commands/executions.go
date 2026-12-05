@@ -13,20 +13,19 @@ import (
 )
 
 type Execution struct {
-	ThreadID                  string   `json:"threadId"`
-	AgentRole                 *string  `json:"agentRole"`
-	Command                   string   `json:"command"`
-	CommandNames              []string `json:"commandNames"`
-	FilePaths                 []string `json:"filePaths"`
-	URLs                      []string `json:"urls"`
-	CWD                       string   `json:"cwd,omitempty"`
-	Outcome                   string   `json:"outcome,omitempty"`
-	OutputBytes               *int64   `json:"outputBytes"`
-	ModelOutputBytes          *int64   `json:"modelOutputBytes"`
-	ModelOutputTokensEstimate *int     `json:"modelOutputTokensEstimate"`
-	Tokenizer                 *string  `json:"tokenizer"`
-	Truncated                 *bool    `json:"truncated"`
-	RetainedPercent           *float64 `json:"retainedPercent"`
+	ThreadID                     string   `json:"threadId"`
+	AgentRole                    *string  `json:"agentRole"`
+	Command                      string   `json:"command"`
+	CommandNames                 []string `json:"commandNames"`
+	FilePaths                    []string `json:"filePaths"`
+	URLs                         []string `json:"urls"`
+	CWD                          string   `json:"cwd,omitempty"`
+	Outcome                      string   `json:"outcome,omitempty"`
+	OutputBytes                  *int64   `json:"outputBytes"`
+	ModelOutputBytes             *int64   `json:"modelOutputBytes"`
+	CapturedOutputTokensEstimate *int     `json:"capturedOutputTokensEstimate"`
+	Truncated                    *bool    `json:"truncated"`
+	RetainedPercent              *float64 `json:"retainedPercent"`
 }
 
 type Report struct {
@@ -36,12 +35,14 @@ type Report struct {
 
 // Bound JSON expansion across the command array. Envelope metadata is separate.
 const maxCommandRowsBytes = 8 << 20
+const commandSchemaVersion = 2
 
 func Build(ctx context.Context, envelope report.Envelope, history session.History) Report {
 	return build(ctx, envelope, history, maxCommandRowsBytes)
 }
 
 func build(ctx context.Context, envelope report.Envelope, history session.History, budget int) Report {
+	envelope.SchemaVersion = commandSchemaVersion
 	result := Report{Envelope: envelope, Commands: []Execution{}}
 	if result.Warnings == nil {
 		result.Warnings = []string{}
@@ -152,10 +153,16 @@ func (r *Report) execution(observation session.Observation) (Execution, bool) {
 	if observation.AgentRole != "" {
 		row.AgentRole = &observation.AgentRole
 	}
-	if hasEvent && !conflicts.Capture && hasCompletedCapture(event) {
-		row.OutputBytes = completeOutputBytes(event.AggregatedOutput)
+	if hasEvent && !conflicts.Capture {
+		if hasCompletedCapture(event) {
+			row.OutputBytes = completeOutputBytes(event.AggregatedOutput)
+		}
+		if event.AggregatedOutput != nil && (event.ExitCode == nil || *event.ExitCode >= 0) {
+			estimate := estimateCapturedTokens(*event.AggregatedOutput)
+			row.CapturedOutputTokensEstimate = &estimate
+		}
 	}
-	r.measure(&row, retained, event.AggregatedOutput, observation.Model)
+	r.measure(&row, retained, event.AggregatedOutput)
 	return row, true
 }
 

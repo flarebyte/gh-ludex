@@ -71,12 +71,12 @@ func TestBuildDistinctExecutionsAndOutput(t *testing.T) {
 	value(t, first.ModelOutputBytes, 400)
 	value(t, first.RetainedPercent, 40)
 	value(t, first.Truncated, true)
-	value(t, first.Tokenizer, "o200k_base")
+	value(t, first.CapturedOutputTokensEstimate, 1)
 	second := reported.Commands[1]
 	value(t, second.AgentRole, "worker")
 	value(t, second.ModelOutputBytes, 400)
 	value(t, second.Truncated, true)
-	if second.OutputBytes != nil || second.RetainedPercent != nil || second.Tokenizer != nil {
+	if second.OutputBytes != nil || second.RetainedPercent != nil || second.CapturedOutputTokensEstimate != nil {
 		t.Fatalf("unknown evidence was measured: %+v", second)
 	}
 	if reported.Commands[2].ModelOutputBytes != nil || !slices.Contains(reported.Warnings, "command_output_incomplete") {
@@ -86,7 +86,7 @@ func TestBuildDistinctExecutionsAndOutput(t *testing.T) {
 	value(t, last.OutputBytes, 0)
 	value(t, last.ModelOutputBytes, 0)
 	value(t, last.Truncated, false)
-	value(t, last.ModelOutputTokensEstimate, 0)
+	value(t, last.CapturedOutputTokensEstimate, 0)
 	if last.RetainedPercent != nil {
 		t.Fatal("zero denominator produced a retained percentage")
 	}
@@ -135,27 +135,16 @@ func TestRetentionEvidenceAndFraming(t *testing.T) {
 	}
 }
 
-func TestTokenizerReferenceVectorsAndBound(t *testing.T) {
+func TestEstimateCapturedTokens(t *testing.T) {
 	for text, want := range map[string]int{
-		"": 0, "Hello, world!": 4, "こんにちは世界": 2, "café naïve — 深圳": 6, "😀🚀": 3,
-		"<|endoftext|>": 7,
+		"": 0, "Hello, world!": 4, "こんにちは世界": 1, "café naïve — 深圳": 4,
+		"😀🚀": 2, "a12_b=3": 5, "e\u0301clair": 1,
+		"  \n\t": 0, "first" + persistedOutputMarker + "last": 2,
+		strings.Repeat("x", 65536): 1,
 	} {
-		got, encoding, limited := estimateTokens("gpt-5.4", []string{text})
-		if limited {
-			t.Fatalf("unexpected limit for %q", text)
+		if got := estimateCapturedTokens(text); got != want {
+			t.Fatalf("estimate for input with %d bytes = %d, want %d", len(text), got, want)
 		}
-		value(t, got, want)
-		value(t, encoding, "o200k_base")
-	}
-	for _, model := range []string{"unknown", "o4-pro"} {
-		count, encoding, limited := estimateTokens(model, []string{"text"})
-		if count != nil || encoding != nil || limited {
-			t.Fatalf("mapped unknown model %q", model)
-		}
-	}
-	count, encoding, limited := estimateTokens("o3", []string{strings.Repeat("x", maxTokenEstimateBytes+1)})
-	if count != nil || encoding != nil || !limited {
-		t.Fatal("oversized result was tokenized")
 	}
 }
 
@@ -274,7 +263,7 @@ func TestBuildReportsEmptyAndCanceledHistories(t *testing.T) {
 }
 
 func TestBuildKeepsMeasurementsForInterruptedCapture(t *testing.T) {
-	large := strings.Repeat("x", maxTokenEstimateBytes+1)
+	large := strings.Repeat("x", 9000)
 	o := session.Observation{
 		ThreadID: "root", CallID: "interrupt", EventKind: "exec_command_end", Model: "gpt-5",
 		Payload: json.RawMessage(`{"command":["sh"],"status":"interrupted","aggregated_output":"partial"}`),
@@ -288,8 +277,8 @@ func TestBuildKeepsMeasurementsForInterruptedCapture(t *testing.T) {
 	row := got.Commands[0]
 	value(t, row.ModelOutputBytes, int64(len(large)))
 	value(t, row.Truncated, true)
-	if row.Outcome != "interrupted" || row.OutputBytes != nil || row.ModelOutputTokensEstimate != nil ||
-		!slices.Contains(got.Warnings, "command_token_estimate_unavailable") {
+	value(t, row.CapturedOutputTokensEstimate, 1)
+	if row.Outcome != "interrupted" || row.OutputBytes != nil {
 		t.Fatalf("unexpected partial measurements: %+v", got)
 	}
 }

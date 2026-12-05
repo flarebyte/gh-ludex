@@ -75,12 +75,12 @@ func completeOutputBytes(output *string) *int64 {
 	return &n
 }
 
-func (r *Report) measure(row *Execution, retained modelOutput, aggregate *string, model string) {
+func (r *Report) measure(row *Execution, retained modelOutput, aggregate *string) {
 	if !retained.ok {
 		r.warn("command_output_incomplete")
 		return
 	}
-	segments := []string{retained.body}
+	retainedBytes := int64(len(retained.body))
 	omitted := false
 	if row.OutputBytes == nil || aggregate == nil || retained.body != *aggregate {
 		notice := outputNotice.FindStringIndex(retained.body)
@@ -92,20 +92,11 @@ func (r *Report) measure(row *Execution, retained modelOutput, aggregate *string
 		markers := outputMarker.FindAllStringIndex(body, -1)
 		if len(markers) != 0 {
 			omitted = true
-			segments = make([]string, 0, len(markers)+1)
-			start := 0
-			for _, marker := range markers {
-				segments = append(segments, body[start:marker[0]])
-				start = marker[1]
-			}
-			segments = append(segments, body[start:])
-		} else {
-			segments = []string{body}
 		}
-	}
-	var retainedBytes int64
-	for _, segment := range segments {
-		retainedBytes += int64(len(segment))
+		retainedBytes = int64(len(body))
+		for _, marker := range markers {
+			retainedBytes -= int64(marker[1] - marker[0])
+		}
 	}
 	row.ModelOutputBytes = &retainedBytes
 	if omitted {
@@ -127,10 +118,5 @@ func (r *Report) measure(row *Execution, retained modelOutput, aggregate *string
 		}
 	} else {
 		r.warn("command_output_incomplete")
-	}
-	estimate, encoding, limited := estimateTokens(model, segments)
-	row.ModelOutputTokensEstimate, row.Tokenizer = estimate, encoding
-	if limited {
-		r.warn("command_token_estimate_unavailable")
 	}
 }

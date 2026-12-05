@@ -1,0 +1,8 @@
+locator: internal/commands/estimate.go
+meta:
+  function_list:
+    - estimateCapturedTokens
+  import_files_list:
+    - strings
+    - unicode
+  language: go

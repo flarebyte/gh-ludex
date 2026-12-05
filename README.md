@@ -61,9 +61,10 @@ unavailable data and zero marks a recorded zero.
 Run `gh ludex commands` for recorded shell and script
 executions, including output size and retention where supported by the
 log. The command text is shown, and recorded output stays out of the report.
-Token estimates use a local tokenizer for supported recorded models when
-retained text is at most 8 KiB. Command reports include a warning when
-the 8 MiB limit for encoded command rows is reached.
+Command report schema version 2 provides `capturedOutputTokensEstimate` as
+a rough count of word runs, punctuation, and symbols in the output saved by
+Codex. It replaces `modelOutputTokensEstimate` and `tokenizer`. Command
+reports include a warning when the 8 MiB limit for encoded command rows is reached.
 
 ## Contributing
 

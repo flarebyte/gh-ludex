@@ -1,7 +1,7 @@
 import type { CommandReport } from "./report-types";
 
 export const commandReport: CommandReport = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   warnings: ["Full output was unavailable for one recorded command."],
   session: {
     id: "session-1",
@@ -21,8 +21,7 @@ export const commandReport: CommandReport = {
       urls: [],
       outputBytes: 1000,
       modelOutputBytes: 400,
-      modelOutputTokensEstimate: 106,
-      tokenizer: "o200k_base",
+      capturedOutputTokensEstimate: 106,
       truncated: true,
       retainedPercent: 40,
     },
@@ -35,8 +34,7 @@ export const commandReport: CommandReport = {
       urls: [],
       outputBytes: null,
       modelOutputBytes: 285,
-      modelOutputTokensEstimate: null,
-      tokenizer: null,
+      capturedOutputTokensEstimate: null,
       truncated: true,
       retainedPercent: null,
     },

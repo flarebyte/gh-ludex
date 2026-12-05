@@ -20,7 +20,7 @@ Current specification for the Codex CLI session telemetry extension.
 | Does not infer unrecorded accesses or measure file size. | files | Normalized file identity and access counts. | Depends on project-scope and recorded-evidence. Supplies paths to file-size. | Resolve paths against operation context, count observed reads and successful edits, and surface unresolved activity. Include recorded descendant activity. | file-activity | Recorded operations, effective working directories and project root. | Per-file counts and unresolved operations. | Summarize identifiable file access in the selected session. | Count a file once per category per operation. Use project-relative paths inside the root and absolute paths outside. Exclude failed edits and unresolved paths from counts. | files.command files.counts files.paths files.observability |
 | Does not open files for access attribution or reconstruct historical sizes. | files | Current size observation only. | Depends on file-activity for resolved paths. | Look up byte size at report invocation. | file-size | Resolved path and current filesystem metadata. | Size in bytes or null for each observed file. | Annotate observed files with current size. | Use zero for an empty regular file. Use null if missing, nonregular or unavailable. | files.size |
 | Does not run commands, infer file effects or compute token usage. | commands | Execution list and provenance. | Consumes recorded-evidence. Supplies command-output. | Emit one entry per root or recorded descendant execution and retain recorded labels, command text and outcome. | command-executions | Correlated execution events and thread lineage. | Execution identity, recorded attributes and associated output evidence. | Identify recorded shell and script executions. | Keep repeated executions with distinct identities. Missing output does not erase a known execution. | commands.scope commands.entries commands.coverage |
-| Does not treat estimated output tokens as recorded model usage. | commands | Output measurements and their evidence status. | Consumes command-executions. Token estimates require a suitable tokenizer. | Measure known byte counts, detect truncation when supported, calculate retention and estimate tokens where possible. | command-output | Full and retained output evidence, truncation markers and model or tokenizer evidence. | Byte counts, truncation state, retention percentage, token estimate and tokenizer identity. | Measure retained model-facing command output. | Use UTF-8 bytes and exclude tool framing. Keep known zero distinct from unknown. A missing or zero denominator yields null retention. Do not reconstruct omitted output. | commands.bytes commands.tokens commands.truncation commands.coverage |
+| Does not treat estimated output tokens as recorded model usage. | commands | Output measurements and their evidence status. | Consumes command-executions. | Measure known byte counts, detect truncation when supported, calculate retention and estimate tokens where possible. | command-output | Captured and retained output evidence and truncation markers. | Byte counts, truncation state, retention percentage and rough captured token estimate. | Measure captured and retained command output. | Use UTF-8 bytes and exclude tool framing. Keep known zero distinct from unknown. A missing or zero denominator yields null retention. Do not reconstruct omitted output. | commands.bytes commands.tokens commands.truncation commands.coverage |
 | Does not select sessions, infer event meaning or calculate new measurements. | cli | Public field names, version and presentation semantics. | Consumes session-metadata and report results and current-codebase-size for token reports. Chart depends on turn summaries. | Combine shared metadata and report-specific results and render JSON or supported alternate formats. | report-output | Session descriptor, report results, diagnostics and format choice. | Versioned report and diagnostics. | Present one selected session in the requested report format. | Expose one session object and top-level result lists. Keep JSON stdout machine-readable and show data warnings within it. Chart gaps reflect missing turn data. Flatten turns across threads in recorded chronological order. | cli.json cli.schema cli.chart cli.chart-dependency files.command commands.scope sessions.metadata cli.partial-data |
 | Does not choose a report offset or produce report rows. | cli.audit | Readiness results and status for the current invocation. | Consumes project-scope, session-selection and recorded-evidence. Uses the CLI output contract for JSON and diagnostics. | Check whether Codex runs and whether eligible session history can be read. Report distinct failures and readiness status. | audit-readiness | Local Codex runtime and shared project selection and readability evidence. | Structured check results, version when known, readable count or null, and exit status. | Assess whether local reporting is ready for the project. | Use the same eligibility rules as reports. Distinguish zero matches from unknown. No model session, login request or history changes. | cli.audit cli.audit-output cli.audit-exit |
 | Does not compute sizes from session commits or individual file access counts. | tokens.history | Invocation-time aggregate checkout size. | Depends on project-scope. Supplies report-output. | Sum current bytes of existing tracked regular files. | current-codebase-size | Project root, Git tracked paths and current filesystem metadata. | Current byte total or null. | Measure the current checked-out codebase for token reports. | Exclude untracked and deleted paths, symlinks and submodule contents. Return null if there is no Git checkout or a reliable total cannot be measured. | tokens.checkout-size |
@@ -48,7 +48,7 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | sessions | Audit counts readable logs separately from indexed matches. Reports keep the original offset and return partial results with warnings if the selected evidence is unreadable. | discovery-readability | implicit-dependency | session-selection recorded-evidence audit-readiness |
 | files | Path identity uses recorded paths and lexical normalization. Aliases through symlinks or case differences can remain distinct. | file-identities | boundary | file-activity file-size |
 | tokens.attribution | Use recorded evidence for request grouping. Unclear group boundaries leave activity visible with unknown usage. Counter resets establish a new baseline. | request-evidence | boundary | recorded-evidence token-usage token-timeline |
-| commands | Measure full and retained content only when separately established. Missing model or tokenizer evidence leaves the token estimate unknown. Conflicting sizes leave retention unknown. | truncation-evidence | boundary | command-executions command-output |
+| commands | Measure full and retained content only when separately established. The rough token estimate requires captured command output. Conflicting sizes leave retention unknown. | truncation-evidence | boundary | command-executions command-output |
 | sessions | Index-only discovery can miss unindexed history. A failed lookup can report index coverage limits, but cannot identify a specific unseen session. | history-coverage | implicit-dependency | session-selection recorded-evidence audit-readiness |
 | sessions | Moved or deleted historical directories can make project membership indeterminate. Keep the observation unknown when checkout evidence is insufficient. | historical-paths | gap | project-scope session-selection file-activity |
 
@@ -91,7 +91,7 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | commands | Run gh ludex commands to report executions for one selected project session. Include executions from its recorded descendant threads when available. Use JSON by default. | commands.scope | agreed |
 | commands | Emit one row per recorded shell or script execution, including its recorded command text and executing thread ID. Include agent role, working directory and outcome when recorded. Include commandNames as a best-effort list of unique command labels in first-seen order. Skip here-document bodies and add a first word for recognized subcommand-oriented tools when it looks like a subcommand. The labels describe recorded syntax and may include commands skipped at runtime. Include filePaths as a sorted list of distinct path candidates from the recorded shell words and redirections. Candidates need no matching file on disk and do not establish file access. Include urls as a separate sorted list of distinct HTTP and HTTPS URL candidates from the recorded command including inline Python code passed through -c or a here-document. Preserve repeated executions and pair calls with results by ID within each thread. | commands.entries | agreed |
 | commands | Use recorded evidence of the complete output for outputBytes and the actual model-facing result for modelOutputBytes. Count UTF-8 bytes of the output text when available, excluding tool framing and truncation notices. Leave a measurement null when the evidence does not establish it. | commands.bytes | agreed |
-| commands | Report modelOutputTokensEstimate for the retained command output using a tokenizer applicable to the recorded model. Identify the tokenizer used. Leave the estimate null when the text or tokenizer is unavailable. Request-level usage counters cannot identify exact command-output token counts. | commands.tokens | agreed |
+| commands | In command report schema version 2 report capturedOutputTokensEstimate from the output saved by Codex. Count runs of letters or digits and individual punctuation or symbols. Ignore whitespace and Codex persistence truncation markers. Use null when a reliable capture is unavailable. | commands.tokens | agreed |
 | commands | Report truncated as true or false when the record establishes whether output was omitted, and null when evidence is insufficient. Calculate retainedPercent as 100 times modelOutputBytes divided by outputBytes when both are known and outputBytes is positive and at least as large as modelOutputBytes. Use null otherwise. Report null and emit a diagnostic for conflicting measurements. | commands.truncation | agreed |
 | commands | Keep known fields when output or descendant history is missing. Preserve zero for known empty output, use null for unavailable measurements and never reconstruct omitted output from a truncation marker. | commands.coverage | agreed |
 | tokens.attribution | Keep timestamp as the UTC time of the usage event or activity record. For a usage row, durationMs is elapsed wall-clock time from the first reliably associated event to the usage event. For an activity-only row, use the recorded duration or a matched start and end. Use null when the interval cannot be established or the row is a session total. Durations can overlap across agents. | tokens.duration | proposed |
@@ -124,7 +124,7 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | files | Keep failed edits out of the edit count, and report the unresolved operation separately without inventing a path. | files.observability | A recorded edit fails and another operation lacks enough information to resolve its target. |
 | files | Report 0 for the empty file and null for the deleted file. Use an absolute path and the current size for the outside file if it can be statted. | files.size | An observed file is now empty, another has been deleted and another remains outside the project. |
 | commands | Report three execution rows with the correct thread IDs and count the repeated result once. | commands.descendants | A parent and two nested subagents run the same command. One result is recorded twice for the same call. |
-| commands | Report truncated as true and retainedPercent as 40. Estimate tokens for the retained output when both the retained text and tokenizer are available. | commands.retention | Recorded metadata establishes truncation and 400 of 1000 output bytes were retained, excluding the truncation notice. |
+| commands | Report truncated as true and retainedPercent as 40. Estimate tokens separately from the saved command capture when available. | commands.retention | Recorded metadata establishes truncation and 400 of 1000 output bytes were retained, excluding the truncation notice. |
 | commands | Keep the retained byte count and report truncated as true. Set outputBytes and retainedPercent to null. | commands.unknown | Only shortened model-facing output and a truncation marker are recorded. |
 | commands | Report both byte counts as 0 and truncated as false. Set retainedPercent to null because the denominator is zero. | commands.empty | The record confirms a completed command with no output and no truncation. |
 | cli | For each report command, offset 0 selects the latest session and -1 selects the previous session. Each successful report contains exactly one session. An omitted offset or an offset of 1 or -3 produces a diagnostic and exits nonzero. | cli.session-number | The project has three sessions ranked by most recent activity. |
@@ -179,7 +179,7 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 import type { CommandReport } from "./report-types";
 
 export const commandReport: CommandReport = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   warnings: ["Full output was unavailable for one recorded command."],
   session: {
     id: "session-1",
@@ -199,8 +199,7 @@ export const commandReport: CommandReport = {
       urls: [],
       outputBytes: 1000,
       modelOutputBytes: 400,
-      modelOutputTokensEstimate: 106,
-      tokenizer: "o200k_base",
+      capturedOutputTokensEstimate: 106,
       truncated: true,
       retainedPercent: 40,
     },
@@ -213,8 +212,7 @@ export const commandReport: CommandReport = {
       urls: [],
       outputBytes: null,
       modelOutputBytes: 285,
-      modelOutputTokensEstimate: null,
-      tokenizer: null,
+      capturedOutputTokensEstimate: null,
       truncated: true,
       retainedPercent: null,
     },
@@ -349,13 +347,13 @@ export interface CommandExecution {
   outcome?: string;
   outputBytes: number | null;
   modelOutputBytes: number | null;
-  modelOutputTokensEstimate: number | null;
-  tokenizer: string | null;
+  capturedOutputTokensEstimate: number | null;
   truncated: boolean | null;
   retainedPercent: number | null;
 }
 
-export interface CommandReport extends SessionReport {
+export interface CommandReport extends Omit<SessionReport, "schemaVersion"> {
+  schemaVersion: 2;
   commands: CommandExecution[];
 }
 ```

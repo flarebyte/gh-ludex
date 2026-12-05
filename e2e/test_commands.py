@@ -43,10 +43,10 @@ PY"""
                     records.extend((output, output))
                 return records
 
-            fixture.write("0", dict(type="turn_context", payload=dict(model="gpt-5", cwd=str(project))),
+            fixture.write("0", dict(type="turn_context", payload=dict(model="gpt-6.2-sol", cwd=str(project))),
                   *execution("same", 1, "Z" * 1000, "x" * 200 + "…150 tokens truncated…" + "y" * 200),
                   *execution("repeat", 4, "é", "é"))
-            fixture.write("child", *execution("same", 2), agent_role="worker", agent_nickname="child-name")
+            fixture.write("child", *execution("same", 2, "hello, world!"), agent_role="worker", agent_nickname="child-name")
             fixture.write("grandchild", *execution("same", 3, "", "", typed=True))
             env = dict(os.environ, PATH=str(fixture.path), CODEX_HOME=str(fixture.home), LUDEX_PROJECT=str(project),
                        LUDEX_SCENARIO="commands")
@@ -73,13 +73,17 @@ PY"""
             self.assertTrue(all(r["urls"] == ["https://example.com/a", "https://python.example/b"] for r in data["commands"]))
             self.assertEqual((root["outputBytes"], root["modelOutputBytes"], root["retainedPercent"]), (1000, 400, 40))
             self.assertTrue(root["truncated"])
-            self.assertEqual(root["tokenizer"], "o200k_base")
-            self.assertGreater(root["modelOutputTokensEstimate"], 0)
+            self.assertEqual(data["schemaVersion"], 2)
+            self.assertEqual(root["capturedOutputTokensEstimate"], 1)
+            self.assertNotIn("tokenizer", root)
+            self.assertNotIn("modelOutputTokensEstimate", root)
             self.assertEqual(child["agentRole"], "worker")
-            self.assertIsNone(child["outputBytes"])
+            self.assertEqual(child["outputBytes"], 13)
+            self.assertIsNone(child["modelOutputBytes"])
+            self.assertEqual(child["capturedOutputTokensEstimate"], 4)
             self.assertEqual((nested["outputBytes"], nested["modelOutputBytes"], nested["truncated"]), (0, 0, False))
             self.assertIsNone(nested["retainedPercent"])
-            self.assertIsNone(nested["modelOutputTokensEstimate"])
+            self.assertEqual(nested["capturedOutputTokensEstimate"], 0)
             self.assertEqual((repeat["outputBytes"], repeat["modelOutputBytes"]), (2, 2))
             self.assertIn("command_output_incomplete", data["warnings"])
             (fixture.sessions / "grandchild.jsonl").unlink()

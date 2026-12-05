@@ -68,12 +68,12 @@ export interface CommandExecution {
   outcome?: string;
   outputBytes: number | null;
   modelOutputBytes: number | null;
-  modelOutputTokensEstimate: number | null;
-  tokenizer: string | null;
+  capturedOutputTokensEstimate: number | null;
   truncated: boolean | null;
   retainedPercent: number | null;
 }
 
-export interface CommandReport extends SessionReport {
+export interface CommandReport extends Omit<SessionReport, "schemaVersion"> {
+  schemaVersion: 2;
   commands: CommandExecution[];
 }
