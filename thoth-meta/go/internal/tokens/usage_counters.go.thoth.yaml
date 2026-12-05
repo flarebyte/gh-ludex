@@ -1,0 +1,15 @@
+locator: internal/tokens/usage_counters.go
+meta:
+  function_list:
+    - above
+    - compare
+    - counterDelta
+  import_files_list:
+    - encoding/json
+  language: go
+  method_list:
+    - counterComparisonduplicate
+    - countershasValue
+    - usageResultdecode
+    - usageResultread
+    - usageResultvalidateSubsets

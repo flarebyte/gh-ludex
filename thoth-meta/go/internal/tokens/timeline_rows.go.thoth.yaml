@@ -1,0 +1,17 @@
+locator: internal/tokens/timeline_rows.go
+meta:
+  function_list:
+    - activityRow
+    - classifyActivity
+    - elapsed
+    - newRow
+    - requestRow
+    - summarizeGroup
+  import_files_list:
+    - fmt
+    - github.com/flarebyte/gh-ludex/internal/session
+    - strings
+    - time
+  language: go
+  method_list:
+    - timedRowapplyCounts
