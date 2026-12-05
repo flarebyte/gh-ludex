@@ -68,7 +68,8 @@ reports include a warning when the 8 MiB limit for encoded command rows is reach
 
 Run `gh ludex commands --format chart --limit 10` to rank command names,
 file paths, and URLs by how many recorded command rows mention them. Omit
-`--limit` to show every entry.
+`--limit` to show every entry. The URL chart groups by scheme, host, and
+path and omits userinfo, query strings, and fragments.
 
 ## Contributing
 

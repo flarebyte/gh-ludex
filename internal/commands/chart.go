@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"net/url"
 	"sort"
 	"strings"
 
@@ -24,8 +25,26 @@ func WriteChart(ctx context.Context, output io.Writer, envelope report.Envelope,
 	fmt.Fprintln(writer, "Counts show how many recorded commands mention each item.")
 	writeRanking(writer, "Command names", result.Commands, limit, func(row Execution) []string { return row.CommandNames })
 	writeRanking(writer, "File paths", result.Commands, limit, func(row Execution) []string { return row.FilePaths })
-	writeRanking(writer, "URLs", result.Commands, limit, func(row Execution) []string { return row.URLs })
+	writeRanking(writer, "URLs", result.Commands, limit, chartURLs)
 	return writer.Flush()
+}
+
+func chartURLs(row Execution) []string {
+	var labels []string
+	seen := make(map[string]bool, len(row.URLs))
+	for _, raw := range row.URLs {
+		parsed, err := url.Parse(raw)
+		if err != nil || parsed.Hostname() == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") {
+			continue
+		}
+		resource := url.URL{Scheme: parsed.Scheme, Host: parsed.Host, Path: parsed.Path, RawPath: parsed.RawPath}
+		label := resource.String()
+		if !seen[label] {
+			seen[label] = true
+			labels = append(labels, label)
+		}
+	}
+	return labels
 }
 
 type rankedLabel struct {
@@ -36,7 +55,7 @@ type rankedLabel struct {
 func rankLabels(rows []Execution, labels func(Execution) []string) []rankedLabel {
 	counts := make(map[string]int)
 	for _, row := range rows {
-		// The fields are already deduplicated by commandSummary.
+		// Each selector returns distinct labels for the execution.
 		for _, label := range labels(row) {
 			counts[label]++
 		}

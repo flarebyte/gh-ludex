@@ -2,6 +2,7 @@ locator: internal/commands/chart.go
 meta:
   function_list:
     - WriteChart
+    - chartURLs
     - rankLabels
     - writeRanking
   import_files_list:
@@ -12,6 +13,7 @@ meta:
     - github.com/flarebyte/gh-ludex/internal/session
     - github.com/flarebyte/gh-ludex/internal/terminal
     - io
+    - net/url
     - sort
     - strings
   language: go

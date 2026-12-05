@@ -16,7 +16,7 @@ class CommandsTest(unittest.TestCase):
             fixture = ReportFixture(folder)
             project = fixture.project
 
-            command = """touch sentinel.txt && curl https://example.com/a
+            command = """touch sentinel.txt && curl 'https://chart-user:chart-pass@example.com/a?sig=chart-signature#chart-fragment' https://example.com/a?sig=another-signature
 gh flarebyte test && gh flarebyte lint
 python3 - <<'PY'
 url = "https://python.example/b"
@@ -71,7 +71,12 @@ PY"""
             self.assertTrue(all(r["command"] == command for r in data["commands"]))
             self.assertTrue(all(r["commandNames"] == ["touch", "curl", "gh flarebyte test", "gh flarebyte lint", "python3"] for r in data["commands"]))
             self.assertTrue(all(r["filePaths"] == ["sentinel.txt"] for r in data["commands"]))
-            self.assertTrue(all(r["urls"] == ["https://example.com/a", "https://python.example/b"] for r in data["commands"]))
+            expected_urls = [
+                "https://chart-user:chart-pass@example.com/a?sig=chart-signature#chart-fragment",
+                "https://example.com/a?sig=another-signature",
+                "https://python.example/b",
+            ]
+            self.assertTrue(all(r["urls"] == expected_urls for r in data["commands"]))
             self.assertEqual((root["outputBytes"], root["modelOutputBytes"], root["retainedPercent"]), (1000, 400, 40))
             self.assertTrue(root["truncated"])
             self.assertEqual(data["schemaVersion"], 2)
@@ -95,6 +100,10 @@ PY"""
             self.assertIn("4  gh flarebyte test", full_chart)
             self.assertIn("4  gh flarebyte lint", full_chart)
             self.assertIn("4  https://python.example/b", full_chart)
+            self.assertIn("4  https://example.com/a", full_chart)
+            for private_part in ("chart-user", "chart-pass", "sig=", "chart-signature",
+                                 "another-signature", "chart-fragment"):
+                self.assertNotIn(private_part, full_chart)
             (fixture.sessions / "grandchild.jsonl").unlink()
             partial = run("commands")
             self.assertEqual(len(partial["commands"]), 3)
