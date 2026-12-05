@@ -62,6 +62,7 @@ export interface CommandExecution {
   agentRole: string | null;
   command: string;
   commandNames: string[];
+  filePaths: string[];
   cwd?: string;
   outcome?: string;
   outputBytes: number | null;

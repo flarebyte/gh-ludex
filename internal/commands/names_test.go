@@ -25,9 +25,25 @@ func TestCommandNames(t *testing.T) {
 		{"empty input", "# comment only", nil, []string{}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := commandNames(tc.body, tc.argv); !slices.Equal(got, tc.want) {
+			if got, _ := commandSummary(tc.body, tc.argv); !slices.Equal(got, tc.want) {
 				t.Fatalf("commandNames = %q, want %q", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestCommandSummaryFilePaths(t *testing.T) {
+	script := "rg -n 'go build|\\./gh-ludex' README.md ./gh-ludex 'docs/with spaces.md' README.md -g '*.pyc' https://example.com/a.go\n" +
+		"cat <internal/input.go > output.txt 2>&1\n" +
+		"python3 - <<'PY'\np = 'hidden.py'\nPY\n" +
+		"cat <<<'ignored.md' Makefile"
+	_, got := commandSummary("", []string{"/bin/zsh", "-lc", script})
+	want := []string{"./gh-ludex", "Makefile", "README.md", "docs/with spaces.md", "internal/input.go", "output.txt"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("file paths = %q, want %q", got, want)
+	}
+	_, got = commandSummary("", []string{"python3", "scripts/check.py", "--flag=hidden.md", "scripts/check.py"})
+	if !slices.Equal(got, []string{"scripts/check.py"}) {
+		t.Fatalf("argv file paths = %q, want [scripts/check.py]", got)
 	}
 }

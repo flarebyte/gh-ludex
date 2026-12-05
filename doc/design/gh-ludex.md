@@ -89,7 +89,7 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | files | Group unresolved operations by description and report the count for each description. Describe the limits of the recorded evidence. Leave unattributed activity out of per-file counts, and exclude failed edits from edit counts. | files.observability | agreed |
 | files | Report sizeBytes as the byte size of the current regular file when it can be obtained at invocation. An empty file has size 0. Use null if the file is missing, is not regular or its size cannot be obtained. The size describes the file at invocation. | files.size | agreed |
 | commands | Run gh ludex commands to report executions for one selected project session. Include executions from its recorded descendant threads when available. Use JSON by default. | commands.scope | agreed |
-| commands | Emit one row per recorded shell or script execution, including its recorded command text and executing thread ID. Include agent role, working directory and outcome when recorded. Include commandNames as a best-effort list of unique command labels in first-seen order. Skip here-document bodies and add a first word for recognized subcommand-oriented tools when it looks like a subcommand. The labels describe recorded syntax and may include commands skipped at runtime. Preserve repeated executions and pair calls with results by ID within each thread. | commands.entries | agreed |
+| commands | Emit one row per recorded shell or script execution, including its recorded command text and executing thread ID. Include agent role, working directory and outcome when recorded. Include commandNames as a best-effort list of unique command labels in first-seen order. Skip here-document bodies and add a first word for recognized subcommand-oriented tools when it looks like a subcommand. The labels describe recorded syntax and may include commands skipped at runtime. Include filePaths as a sorted list of distinct path candidates from the recorded shell words and redirections. Candidates need no matching file on disk and do not establish file access. Preserve repeated executions and pair calls with results by ID within each thread. | commands.entries | agreed |
 | commands | Use recorded evidence of the complete output for outputBytes and the actual model-facing result for modelOutputBytes. Count UTF-8 bytes of the output text when available, excluding tool framing and truncation notices. Leave a measurement null when the evidence does not establish it. | commands.bytes | agreed |
 | commands | Report modelOutputTokensEstimate for the retained command output using a tokenizer applicable to the recorded model. Identify the tokenizer used. Leave the estimate null when the text or tokenizer is unavailable. Request-level usage counters cannot identify exact command-output token counts. | commands.tokens | agreed |
 | commands | Report truncated as true or false when the record establishes whether output was omitted, and null when evidence is insufficient. Calculate retainedPercent as 100 times modelOutputBytes divided by outputBytes when both are known and outputBytes is positive and at least as large as modelOutputBytes. Use null otherwise. Report null and emit a diagnostic for conflicting measurements. | commands.truncation | agreed |
@@ -195,6 +195,7 @@ export const commandReport: CommandReport = {
       agentRole: "explorer",
       command: "go test -v ./...",
       commandNames: ["go test"],
+      filePaths: [],
       outputBytes: 1000,
       modelOutputBytes: 400,
       modelOutputTokensEstimate: 106,
@@ -207,6 +208,7 @@ export const commandReport: CommandReport = {
       agentRole: null,
       command: "python3 scripts/check.py",
       commandNames: ["python3"],
+      filePaths: ["scripts/check.py"],
       outputBytes: null,
       modelOutputBytes: 285,
       modelOutputTokensEstimate: null,
@@ -339,6 +341,7 @@ export interface CommandExecution {
   agentRole: string | null;
   command: string;
   commandNames: string[];
+  filePaths: string[];
   cwd?: string;
   outcome?: string;
   outputBytes: number | null;

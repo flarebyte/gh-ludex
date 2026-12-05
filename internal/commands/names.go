@@ -2,6 +2,7 @@ package commands
 
 import (
 	"path"
+	"slices"
 	"strings"
 )
 
@@ -10,11 +11,21 @@ type hereDocument struct {
 	stripTabs bool
 }
 
-// commandNames summarizes recorded command syntax without evaluating it.
-func commandNames(script string, argv []string) []string {
-	names := []string{}
+// commandSummary summarizes recorded command syntax without evaluating it.
+func commandSummary(script string, argv []string) (names, paths []string) {
+	names, paths = []string{}, []string{}
 	seen := make(map[string]bool)
+	seenPaths := make(map[string]bool)
+	addPath := func(word string) {
+		if !seenPaths[word] && looksLikeFilePath(word) {
+			seenPaths[word] = true
+			paths = append(paths, word)
+		}
+	}
 	add := func(words []string) {
+		for _, word := range words {
+			addPath(word)
+		}
 		name := commandName(words)
 		if name != "" && !seen[name] {
 			seen[name] = true
@@ -25,18 +36,42 @@ func commandNames(script string, argv []string) []string {
 		body, wrapped := shellScript(argv)
 		if !wrapped {
 			add(argv)
-			return names
+			slices.Sort(paths)
+			return names, paths
 		}
 		script = body
 	}
 	scanCommands(script, func(words []string) {
 		if body, wrapped := shellScript(words); wrapped {
-			scanCommands(body, add)
+			scanCommands(body, add, addPath)
 		} else {
 			add(words)
 		}
+	}, addPath)
+	slices.Sort(paths)
+	return names, paths
+}
+
+func looksLikeFilePath(word string) bool {
+	if word == "" || strings.HasPrefix(word, "-") || strings.HasSuffix(word, "/") ||
+		strings.Contains(word, "://") || strings.ContainsAny(word, "*?[]{}|\\$=`<>\"\n\r\t") {
+		return false
+	}
+	base := path.Base(word)
+	if base == "." || base == ".." {
+		return false
+	}
+	if strings.ContainsRune(word, '/') {
+		return true
+	}
+	switch base {
+	case "Dockerfile", "LICENSE", "Makefile", "README":
+		return true
+	}
+	ext := strings.TrimPrefix(path.Ext(base), ".")
+	return ext != "" && !strings.ContainsFunc(ext, func(r rune) bool {
+		return !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '_' || r == '-')
 	})
-	return names
 }
 
 func shellScript(words []string) (string, bool) {
@@ -87,7 +122,7 @@ func looksLikeSubcommand(word string) bool {
 
 // scanCommands consumes shell words and separators. Heredoc bodies are input,
 // so their lines must never be interpreted as shell commands.
-func scanCommands(script string, emit func([]string)) {
+func scanCommands(script string, emit func([]string), redirect func(string)) {
 	var words []string
 	var pending []hereDocument
 	for len(script) != 0 {
@@ -130,17 +165,20 @@ func scanCommands(script string, emit func([]string)) {
 			script = script[1:]
 			heredoc := operator == '<' && strings.HasPrefix(script, "<")
 			stripTabs := false
+			fileRedirect := true
 			if heredoc {
 				script = script[1:]
 				switch {
 				case strings.HasPrefix(script, "<"):
 					heredoc = false // Here-string.
+					fileRedirect = false
 					script = script[1:]
 				case strings.HasPrefix(script, "-"):
 					stripTabs = true
 					script = script[1:]
 				}
 			} else if len(script) > 0 && (script[0] == operator || script[0] == '&') {
+				fileRedirect = script[0] != '&'
 				script = script[1:]
 			}
 			script = strings.TrimLeft(script, " \t")
@@ -151,6 +189,8 @@ func scanCommands(script string, emit func([]string)) {
 			}
 			if heredoc {
 				pending = append(pending, hereDocument{word, stripTabs})
+			} else if fileRedirect {
+				redirect(word)
 			}
 			script = rest
 		}

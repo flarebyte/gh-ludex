@@ -2,7 +2,8 @@ locator: internal/commands/names.go
 meta:
   function_list:
     - commandName
-    - commandNames
+    - commandSummary
+    - looksLikeFilePath
     - looksLikeSubcommand
     - scanCommands
     - shellScript
@@ -10,5 +11,6 @@ meta:
     - skipHereDocuments
   import_files_list:
     - path
+    - slices
     - strings
   language: go
