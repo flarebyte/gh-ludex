@@ -16,6 +16,7 @@ type Execution struct {
 	ThreadID                  string   `json:"threadId"`
 	AgentRole                 *string  `json:"agentRole"`
 	Command                   string   `json:"command"`
+	CommandNames              []string `json:"commandNames"`
 	CWD                       string   `json:"cwd,omitempty"`
 	Outcome                   string   `json:"outcome,omitempty"`
 	OutputBytes               *int64   `json:"outputBytes"`
@@ -122,17 +123,20 @@ func (r *Report) execution(observation session.Observation) (Execution, bool) {
 	}
 	args := observation.CommandArguments()
 	command := args.Text
+	var argv []string
 	if command == "" {
-		command = quoteCommand(args.Argv)
+		argv = args.Argv
+		command = quoteCommand(argv)
 	}
 	if command == "" && !conflicts.Command {
-		command = quoteCommand(event.Command)
+		argv = event.Command
+		command = quoteCommand(argv)
 	}
 	if command == "" {
 		r.warn("command_text_unavailable")
 		return Execution{}, false
 	}
-	row := Execution{ThreadID: observation.ThreadID, Command: command}
+	row := Execution{ThreadID: observation.ThreadID, Command: command, CommandNames: commandNames(args.Text, argv)}
 	if !conflicts.Directory {
 		row.CWD = session.RecordedDirectory(event.CWD)
 		if event.CWD == "" {

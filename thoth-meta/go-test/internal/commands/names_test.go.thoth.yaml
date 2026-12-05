@@ -1,0 +1,8 @@
+locator: internal/commands/names_test.go
+meta:
+  function_list:
+    - TestCommandNames
+  import_files_list:
+    - slices
+    - testing
+  language: go

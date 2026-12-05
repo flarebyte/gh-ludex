@@ -63,6 +63,7 @@ class CommandsTest(unittest.TestCase):
             root, child, nested, repeat = data["commands"]
             self.assertEqual([r["threadId"] for r in data["commands"]], ["0", "child", "grandchild", "0"])
             self.assertTrue(all(r["command"] == "touch sentinel" for r in data["commands"]))
+            self.assertTrue(all(r["commandNames"] == ["touch"] for r in data["commands"]))
             self.assertEqual((root["outputBytes"], root["modelOutputBytes"], root["retainedPercent"]), (1000, 400, 40))
             self.assertTrue(root["truncated"])
             self.assertEqual(root["tokenizer"], "o200k_base")

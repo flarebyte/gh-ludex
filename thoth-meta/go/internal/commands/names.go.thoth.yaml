@@ -1,0 +1,14 @@
+locator: internal/commands/names.go
+meta:
+  function_list:
+    - commandName
+    - commandNames
+    - looksLikeSubcommand
+    - scanCommands
+    - shellScript
+    - shellWord
+    - skipHereDocuments
+  import_files_list:
+    - path
+    - strings
+  language: go

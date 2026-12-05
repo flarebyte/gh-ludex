@@ -61,6 +61,7 @@ export interface CommandExecution {
   threadId: string;
   agentRole: string | null;
   command: string;
+  commandNames: string[];
   cwd?: string;
   outcome?: string;
   outputBytes: number | null;

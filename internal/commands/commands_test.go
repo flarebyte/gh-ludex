@@ -61,6 +61,9 @@ func TestBuildDistinctExecutionsAndOutput(t *testing.T) {
 		t.Fatalf("execution count = %d, want 4", len(reported.Commands))
 	}
 	first := reported.Commands[0]
+	if !slices.Equal(first.CommandNames, []string{"printf"}) {
+		t.Fatalf("command names = %v, want [printf]", first.CommandNames)
+	}
 	if first.Command != "printf %s 'one two'" || first.CWD != "/app" || first.ThreadID != "root" {
 		t.Fatalf("first execution = %+v", first)
 	}
