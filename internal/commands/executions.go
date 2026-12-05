@@ -18,6 +18,7 @@ type Execution struct {
 	Command                   string   `json:"command"`
 	CommandNames              []string `json:"commandNames"`
 	FilePaths                 []string `json:"filePaths"`
+	URLs                      []string `json:"urls"`
 	CWD                       string   `json:"cwd,omitempty"`
 	Outcome                   string   `json:"outcome,omitempty"`
 	OutputBytes               *int64   `json:"outputBytes"`
@@ -137,8 +138,8 @@ func (r *Report) execution(observation session.Observation) (Execution, bool) {
 		r.warn("command_text_unavailable")
 		return Execution{}, false
 	}
-	names, paths := commandSummary(args.Text, argv)
-	row := Execution{ThreadID: observation.ThreadID, Command: command, CommandNames: names, FilePaths: paths}
+	names, paths, urls := commandSummary(args.Text, argv)
+	row := Execution{ThreadID: observation.ThreadID, Command: command, CommandNames: names, FilePaths: paths, URLs: urls}
 	if !conflicts.Directory {
 		row.CWD = session.RecordedDirectory(event.CWD)
 		if event.CWD == "" {

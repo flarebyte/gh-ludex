@@ -16,11 +16,16 @@ class CommandsTest(unittest.TestCase):
             fixture = ReportFixture(folder)
             project = fixture.project
 
+            command = """touch sentinel.txt && curl https://example.com/a
+python3 - <<'PY'
+url = "https://python.example/b"
+PY"""
+
             def execution(call, offset, full=None, retained=None, *, typed=False):
                 at = f"2026-01-01T12:00:{offset:02d}Z"
                 tool = dict(type="response_item", timestamp=at, payload=dict(
                     type="function_call", name="exec_command", call_id=call,
-                    arguments=json.dumps(dict(cmd="touch sentinel.txt", workdir=str(project))),
+                    arguments=json.dumps(dict(cmd=command, workdir=str(project))),
                 ))
                 completed = event("exec_command_end", at, call_id=call, command=["touch", "sentinel"],
                                   cwd=str(project), status="completed", exit_code=0)
@@ -62,9 +67,10 @@ class CommandsTest(unittest.TestCase):
             self.assertFalse((project / "sentinel.txt").exists())
             root, child, nested, repeat = data["commands"]
             self.assertEqual([r["threadId"] for r in data["commands"]], ["0", "child", "grandchild", "0"])
-            self.assertTrue(all(r["command"] == "touch sentinel.txt" for r in data["commands"]))
-            self.assertTrue(all(r["commandNames"] == ["touch"] for r in data["commands"]))
+            self.assertTrue(all(r["command"] == command for r in data["commands"]))
+            self.assertTrue(all(r["commandNames"] == ["touch", "curl", "python3"] for r in data["commands"]))
             self.assertTrue(all(r["filePaths"] == ["sentinel.txt"] for r in data["commands"]))
+            self.assertTrue(all(r["urls"] == ["https://example.com/a", "https://python.example/b"] for r in data["commands"]))
             self.assertEqual((root["outputBytes"], root["modelOutputBytes"], root["retainedPercent"]), (1000, 400, 40))
             self.assertTrue(root["truncated"])
             self.assertEqual(root["tokenizer"], "o200k_base")

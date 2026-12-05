@@ -25,7 +25,7 @@ func TestCommandNames(t *testing.T) {
 		{"empty input", "# comment only", nil, []string{}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if got, _ := commandSummary(tc.body, tc.argv); !slices.Equal(got, tc.want) {
+			if got, _, _ := commandSummary(tc.body, tc.argv); !slices.Equal(got, tc.want) {
 				t.Fatalf("commandNames = %q, want %q", got, tc.want)
 			}
 		})
@@ -37,13 +37,38 @@ func TestCommandSummaryFilePaths(t *testing.T) {
 		"cat <internal/input.go > output.txt 2>&1\n" +
 		"python3 - <<'PY'\np = 'hidden.py'\nPY\n" +
 		"cat <<<'ignored.md' Makefile"
-	_, got := commandSummary("", []string{"/bin/zsh", "-lc", script})
+	_, got, _ := commandSummary("", []string{"/bin/zsh", "-lc", script})
 	want := []string{"./gh-ludex", "Makefile", "README.md", "docs/with spaces.md", "internal/input.go", "output.txt"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("file paths = %q, want %q", got, want)
 	}
-	_, got = commandSummary("", []string{"python3", "scripts/check.py", "--flag=hidden.md", "scripts/check.py"})
+	_, got, _ = commandSummary("", []string{"python3", "scripts/check.py", "--flag=hidden.md", "scripts/check.py"})
 	if !slices.Equal(got, []string{"scripts/check.py"}) {
 		t.Fatalf("argv file paths = %q, want [scripts/check.py]", got)
+	}
+}
+
+func TestCommandSummaryURLs(t *testing.T) {
+	script := "curl --url=https://example.com/b 'http://example.org/a?x=1&y=2' https://example.com/b ftp://example.com/c http:// local.go\n" +
+		"python3 - <<'PY'\nurl = 'https://python.example'\nPY\ncat <<'EOF'\nhttps://ignored.example\nEOF"
+	_, paths, urls := commandSummary("", []string{"/bin/zsh", "-lc", script})
+	if !slices.Equal(urls, []string{"http://example.org/a?x=1&y=2", "https://example.com/b", "https://python.example"}) {
+		t.Fatalf("unexpected URLs: %q", urls)
+	}
+	if !slices.Equal(paths, []string{"local.go"}) {
+		t.Fatalf("unexpected paths: %q", paths)
+	}
+}
+
+func TestCommandSummaryPythonURLs(t *testing.T) {
+	argv := []string{"/usr/bin/python3.12", "-u", "-c", "import urllib.request; urllib.request.urlopen('https://example.org/a?x=1&y=2')"}
+	names, paths, urls := commandSummary("", argv)
+	if !slices.Equal(names, []string{"python3.12"}) || !slices.Equal(paths, []string{"/usr/bin/python3.12"}) ||
+		!slices.Equal(urls, []string{"https://example.org/a?x=1&y=2"}) {
+		t.Fatalf("unexpected inline Python summary: %q %q %q", names, paths, urls)
+	}
+	_, _, urls = commandSummary("python3 - <<'PY'\nurl = 'https://example.org/partial'\n", nil)
+	if !slices.Equal(urls, []string{"https://example.org/partial"}) {
+		t.Fatalf("unexpected truncated heredoc URLs: %q", urls)
 	}
 }

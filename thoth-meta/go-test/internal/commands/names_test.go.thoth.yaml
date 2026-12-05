@@ -3,6 +3,8 @@ meta:
   function_list:
     - TestCommandNames
     - TestCommandSummaryFilePaths
+    - TestCommandSummaryPythonURLs
+    - TestCommandSummaryURLs
   import_files_list:
     - slices
     - testing

@@ -63,6 +63,7 @@ export interface CommandExecution {
   command: string;
   commandNames: string[];
   filePaths: string[];
+  urls: string[];
   cwd?: string;
   outcome?: string;
   outputBytes: number | null;

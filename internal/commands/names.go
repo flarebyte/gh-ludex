@@ -1,7 +1,9 @@
 package commands
 
 import (
+	"net/url"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -9,24 +11,46 @@ import (
 type hereDocument struct {
 	delimiter string
 	stripTabs bool
+	python    bool
 }
 
+var pythonExecutable = regexp.MustCompile(`^python(?:[23](?:\.[0-9]+)*)?$`)
+var inlineHTTPURL = regexp.MustCompile(`https?://[^\s"'\x60\\<>]+`)
+
 // commandSummary summarizes recorded command syntax without evaluating it.
-func commandSummary(script string, argv []string) (names, paths []string) {
-	names, paths = []string{}, []string{}
+func commandSummary(script string, argv []string) (names, paths, urls []string) {
+	names, paths, urls = []string{}, []string{}, []string{}
 	seen := make(map[string]bool)
 	seenPaths := make(map[string]bool)
-	addPath := func(word string) {
+	seenURLs := make(map[string]bool)
+	addURL := func(word string) {
+		if candidate := httpURL(word); candidate != "" && !seenURLs[candidate] {
+			seenURLs[candidate] = true
+			urls = append(urls, candidate)
+		}
+	}
+	addPythonURLs := func(source string) {
+		for _, candidate := range inlineHTTPURL.FindAllString(source, -1) {
+			addURL(candidate)
+		}
+	}
+	addReference := func(word string) {
+		addURL(word)
 		if !seenPaths[word] && looksLikeFilePath(word) {
 			seenPaths[word] = true
 			paths = append(paths, word)
 		}
 	}
 	add := func(words []string) {
-		for _, word := range words {
-			addPath(word)
-		}
 		name := commandName(words)
+		code := pythonCodeArgument(words, name)
+		for i, word := range words {
+			if i == code {
+				addPythonURLs(word)
+			} else {
+				addReference(word)
+			}
+		}
 		if name != "" && !seen[name] {
 			seen[name] = true
 			names = append(names, name)
@@ -37,19 +61,57 @@ func commandSummary(script string, argv []string) (names, paths []string) {
 		if !wrapped {
 			add(argv)
 			slices.Sort(paths)
-			return names, paths
+			slices.Sort(urls)
+			return names, paths, urls
 		}
 		script = body
 	}
 	scanCommands(script, func(words []string) {
 		if body, wrapped := shellScript(words); wrapped {
-			scanCommands(body, add, addPath)
+			scanCommands(body, add, addReference, addPythonURLs)
 		} else {
 			add(words)
 		}
-	}, addPath)
+	}, addReference, addPythonURLs)
 	slices.Sort(paths)
-	return names, paths
+	slices.Sort(urls)
+	return names, paths, urls
+}
+
+func pythonCodeArgument(words []string, name string) int {
+	if !pythonExecutable.MatchString(name) {
+		return -1
+	}
+	i := 0
+	for strings.Contains(words[i], "=") {
+		i++
+	}
+	for i++; i+1 < len(words); i++ {
+		switch words[i] {
+		case "-c":
+			return i + 1
+		case "-", "--", "-m":
+			return -1
+		}
+		if !strings.HasPrefix(words[i], "-") {
+			break
+		}
+	}
+	return -1
+}
+
+func httpURL(word string) string {
+	if strings.HasPrefix(word, "-") {
+		_, word, _ = strings.Cut(word, "=")
+	}
+	if !strings.HasPrefix(word, "http://") && !strings.HasPrefix(word, "https://") {
+		return ""
+	}
+	parsed, err := url.Parse(word)
+	if err != nil || parsed.Hostname() == "" || strings.ContainsAny(word, " \t\r\n") {
+		return ""
+	}
+	return word
 }
 
 func looksLikeFilePath(word string) bool {
@@ -122,7 +184,7 @@ func looksLikeSubcommand(word string) bool {
 
 // scanCommands consumes shell words and separators. Heredoc bodies are input,
 // so their lines must never be interpreted as shell commands.
-func scanCommands(script string, emit func([]string), redirect func(string)) {
+func scanCommands(script string, emit func([]string), redirect, pythonSource func(string)) {
 	var words []string
 	var pending []hereDocument
 	for len(script) != 0 {
@@ -155,7 +217,7 @@ func scanCommands(script string, emit func([]string), redirect func(string)) {
 			words = words[:0]
 			script = script[1:]
 			if separator == '\n' && len(pending) > 0 {
-				script = skipHereDocuments(script, pending)
+				script = skipHereDocuments(script, pending, pythonSource)
 				pending = pending[:0]
 			}
 		case '<', '>':
@@ -188,7 +250,7 @@ func scanCommands(script string, emit func([]string), redirect func(string)) {
 				return
 			}
 			if heredoc {
-				pending = append(pending, hereDocument{word, stripTabs})
+				pending = append(pending, hereDocument{word, stripTabs, pythonExecutable.MatchString(commandName(words))})
 			} else if fileRedirect {
 				redirect(word)
 			}
@@ -228,7 +290,7 @@ func shellWord(script string) (string, string, bool) {
 	return word.String(), "", quote == 0
 }
 
-func skipHereDocuments(script string, pending []hereDocument) string {
+func skipHereDocuments(script string, pending []hereDocument, pythonSource func(string)) string {
 	for _, doc := range pending {
 		for len(script) > 0 {
 			line, rest, _ := strings.Cut(script, "\n")
@@ -238,6 +300,9 @@ func skipHereDocuments(script string, pending []hereDocument) string {
 			}
 			if line == doc.delimiter {
 				break
+			}
+			if doc.python {
+				pythonSource(line)
 			}
 		}
 	}

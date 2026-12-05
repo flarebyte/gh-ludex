@@ -3,14 +3,18 @@ meta:
   function_list:
     - commandName
     - commandSummary
+    - httpURL
     - looksLikeFilePath
     - looksLikeSubcommand
+    - pythonCodeArgument
     - scanCommands
     - shellScript
     - shellWord
     - skipHereDocuments
   import_files_list:
+    - net/url
     - path
+    - regexp
     - slices
     - strings
   language: go
