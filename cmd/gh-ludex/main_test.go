@@ -19,6 +19,8 @@ func TestUsageRoutesOutput(t *testing.T) {
 		{nil, 0, "Usage:"},
 		{[]string{"audit", "--help"}, 0, "gh ludex audit"},
 		{[]string{"tokens", "--help"}, 0, "--format"},
+		{[]string{"files", "--help"}, 0, "json or chart"},
+		{[]string{"files", "--format", "table"}, 2, "invalid --format"},
 		{[]string{"unknown"}, 2, "unknown command"},
 		{[]string{"audit", "extra"}, 2, "unexpected argument"},
 		{[]string{"commands", "--session", "-10"}, 2, "between -9 and 0"},

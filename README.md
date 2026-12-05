@@ -44,7 +44,8 @@ Run `gh ludex files` for the latest indexed project session, or
 use `--session -1` for the previous one. The JSON report includes file reads
 and successful edits identifiable in the selected session and its recorded
 descendants. Paths are relative to the checkout where possible. File sizes
-reflect the files at invocation time.
+reflect the files at invocation time. Use `gh ludex files --session -1 --format chart`
+to plot read and edit counts by path for the previous session.
 
 ## Token history
 

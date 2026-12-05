@@ -8,6 +8,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/flarebyte/gh-ludex/internal/terminal"
 )
 
 type chartKey struct {
@@ -154,7 +156,7 @@ func writePlot(writer io.Writer, title string, turns []*chartTurn, keys map[stri
 	var largest int64
 	counts := make([]*int64, len(turns))
 	for i, turn := range turns {
-		labelWidth = max(labelWidth, min(30, len(terminalText(turn.agent))))
+		labelWidth = max(labelWidth, min(30, len(terminal.Text(turn.agent))))
 		value := measure(turn)
 		counts[i] = value
 		if value != nil && *value > largest {
@@ -163,7 +165,7 @@ func writePlot(writer io.Writer, title string, turns []*chartTurn, keys map[stri
 	}
 	fmt.Fprintln(writer, title)
 	for i, turn := range turns {
-		label := fmt.Sprintf("%-*s turn %-4d %s", labelWidth, shortTerminalLabel(turn.agent, labelWidth), turn.key.turn, keys[turn.key.thread])
+		label := fmt.Sprintf("%-*s turn %-4d %s", labelWidth, terminal.ShortLabel(turn.agent, labelWidth), turn.key.turn, keys[turn.key.thread])
 		cells := 0
 		value := counts[i]
 		if value == nil {

@@ -8,6 +8,7 @@ meta:
   import_files_list:
     - bufio
     - fmt
+    - github.com/flarebyte/gh-ludex/internal/terminal
     - io
     - math
     - sort
