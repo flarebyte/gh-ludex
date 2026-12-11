@@ -252,6 +252,18 @@ export const commandReport: CommandReport = {
 | Local Codex and project session readiness checks | cli.audit | cli |
 | Document change history and CSV display | document-audit |  |
 
+### Document audit log
+
+#### Example Document Audit CSV
+
+```csv
+changed_at,actor_id,action,document_uuid,title,document_type,status,previous_status,tags,changed_fields,characters_changed
+2026-12-11T09:00:00Z,user-ana,create,4b7a4e7c-87b0-4fa8-8a3c-9b71c0a056f4,"Release notes, December",release-notes,draft,,[],,15
+2026-12-11T09:10:00Z,user-sam,update,4b7a4e7c-87b0-4fa8-8a3c-9b71c0a056f4,"Release notes, December",release-notes,draft,,[],[],6
+2026-12-11T09:20:00Z,user-ana,update,4b7a4e7c-87b0-4fa8-8a3c-9b71c0a056f4,"Release notes, December",release-notes,published,draft,"[""release"",""december""]","[""status"",""tags""]",0
+2026-12-11T10:00:00Z,user-sam,delete,4b7a4e7c-87b0-4fa8-8a3c-9b71c0a056f4,"Release notes, December",release-notes,published,,"[""release"",""december""]",,15
+```
+
 ### File activity report
 
 #### Proposed File Activity Report Example

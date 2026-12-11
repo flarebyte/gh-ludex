@@ -47,11 +47,21 @@ reports: [{
 		}, {
 			title: "Command execution report"
 			notes: ["ludex.commands-example"]
+		}, {
+			title: "Document audit log"
+			notes: ["ludex.document-audit-example"]
 		}]
 	}]
 }]
 
 notes: [
+	{
+		name:      "ludex.document-audit-example"
+		title:     "Example Document Audit CSV"
+		filepath:  "examples/document-audit.csv"
+		arguments: ["format-csv=raw"]
+		labels:    ["csv", "example"]
+	},
 	{
 		name:      "ludex.cli-examples"
 		title:     "CLI Command and Flag Examples"
