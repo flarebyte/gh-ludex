@@ -101,6 +101,12 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | cli.audit | Exit 0 when Codex is runnable and at least one readable eligible session is found. For a valid audit invocation, exit 1 when readiness cannot be confirmed and still emit the structured results. Inspect local data without starting a model session, changing stored history or requesting login. | cli.audit-exit | proposed |
 | sessions | Include one session object in each tokens, files and commands JSON report. Use the same id, createdAt, updatedAt, durationMs, projectRoot and gitCommit metadata fields in each. Timestamps are RFC 3339 UTC strings. Session durationMs is the elapsed span from createdAt to updatedAt, including idle time between recorded activity. Use null for duration when timestamps are missing or inconsistent. Use null for unavailable timestamps or commit. projectRoot is the absolute canonical local project directory used for session selection and project-relative paths. Report rows inherit the scope of that session. | sessions.metadata | proposed |
 | cli | Use best-effort reporting. Keep known values, use null for unknown measurements and reserve zero for measured zero. On a valid selection, emit a report even if all rows are unavailable. Report missing or skipped evidence in a top-level warnings array on JSON stdout and in a visible note in table or chart output. An empty results array accompanied by a coverage warning represents missing evidence. Optional unavailable values do not each require a warning. | cli.partial-data | agreed |
+| document-audit | Record one row per successfully committed document create, update or delete to show how documents change over time. Skip failed operations and no-op updates. Record the stable actor ID and document UUID. Capture title, document type, status and tags after create or update and immediately before delete. | document-audit.events | proposed |
+| document-audit | Maintain one audit log per project at audit.csv in the project root. All document changes in the project append to that UTF-8 comma-delimited file. Create it on the first recorded change and write the header once in this exact order: changed_at,actor_id,action,document_uuid,title,document_type,status,previous_status,tags,changed_fields,characters_changed. Use standard CSV quoting, including for commas, quotes and newlines in values. Write changed_at as an RFC 3339 UTC timestamp and action as create, update or delete. Leave an unavailable optional value empty. | document-audit.csv | proposed |
+| document-audit | Store status in its own column. On an update that changes status, put the old value in previous_status when available. Encode tags as a JSON array of strings inside the CSV cell and use [] for known empty tags. On update, encode changed_fields as a JSON array of changed metadata field names, including status when it changes. Use [] for a body-only update and leave changed_fields empty on create and delete. | document-audit.metadata | proposed |
+| document-audit | Count inserted plus removed Unicode code points in the document body using a shortest insertion-and-deletion diff. On create count all inserted code points and on delete count all removed code points. Use 0 for a metadata-only update and an empty cell when the count cannot be determined. Persist the count alone, omitting the body and diff text. | document-audit.characters | proposed |
+| document-audit | Run gh ludex audit-log to read audit.csv from the current project root using the existing checkout-root resolution. The command takes no positional arguments. Accept --format table or --format csv, defaulting to table. Table output goes to stdout in descending timestamp order, preserving source row order for equal timestamps. Display status as old → new when previous_status is present, render tags and changed fields as readable lists, and show a dash for unavailable character counts. Escape embedded line breaks and terminal control characters in table cells. CSV mode writes the validated CSV to stdout in its original order. | document-audit.command | proposed |
+| document-audit | A missing audit.csv in a resolved project and a valid header-only file both represent an empty history. Print the table headers or CSV header and exit successfully. An unresolved project root produces a stderr diagnostic and a nonzero exit. Invalid arguments, unreadable files, unexpected headers and malformed rows produce a stderr diagnostic and a nonzero exit with no report on stdout. The command --help succeeds without a project or CSV. Reading the file requires neither Codex nor session discovery. | document-audit.errors | proposed |
 
 ## Verification and examples
 
@@ -149,6 +155,11 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | tokens.history | Place both in the flattened chronological chart and keep their counts separate. | tokens.flat-turns | A root and child both have a local turn 1 with distinct recorded start times. |
 | tokens.history | Report currentCodebaseSizeBytes as 300. The recorded session commit remains independent of the measurement. | tokens.current-size | A historical session is selected. The checkout now has two tracked regular files totaling 300 bytes, plus an untracked file and a tracked symlink. |
 | tokens.history | Return the token report with currentCodebaseSizeBytes set to null. | tokens.current-size-unavailable | The exact-directory project is outside Git or the current checkout size cannot be measured reliably. |
+| document-audit | Record three rows with the same document UUID. Put the old status on the update and use the final title, type, status and tags on deletion. | document-audit.lifecycle | An actor creates a document, changes its status and tags, then deletes it. |
+| document-audit | Store 6, 0 and an empty character-count cell respectively. Omit the document body. | document-audit.counts | A body changes from cat to dog, followed by a status-only change and an event with unavailable body evidence. |
+| document-audit | Parse the quoted fields and render the table newest first with stable ties. CSV mode preserves file order. | document-audit.display | A CSV contains quoted metadata and rows with timestamps out of order or tied. |
+| document-audit | Missing and header-only logs succeed with empty output rows. The malformed row produces a diagnostic and nonzero exit without partial stdout. | document-audit.invalid | The project audit CSV is missing or header-only or contains a malformed row. |
+| document-audit | Both invocations use the same project-root audit.csv without a filename argument. | document-audit.project-log | The audit command runs from the project root and a nested directory. |
 
 ### CLI command and flag examples
 
@@ -171,6 +182,9 @@ Specification rows distinguish agreed behavior, proposals, observed Codex fields
 | files | Show file activity for the latest project session. | Use the default report offset. | files-latest | gh ludex files | cli.session files.command | agreed |
 | commands | Report an argument error and exit nonzero. | The offset falls outside the recent ten-session window. | invalid-session | gh ludex commands --session -10 | cli.session commands.scope | agreed |
 | commands | Rank command names and file paths and URLs by command row count. | Use a nonnegative limit per category. | commands-chart | gh ludex commands --format chart --limit 10 | cli.session cli.commands commands.entries | agreed |
+| document-audit | Display the document changes newest first. | Read the project audit log automatically and default to a table. | document-audit-table | gh ludex audit-log | document-audit.command | proposed |
+| document-audit | Write the validated CSV to stdout. | --format csv preserves CSV row order. | document-audit-csv | gh ludex audit-log --format csv | document-audit.command | proposed |
+| document-audit | Show usage and supported formats. Exit 0. | --help takes no value. | document-audit-help | gh ludex audit-log --help | document-audit.errors | proposed |
 
 ### Command execution report
 
@@ -236,6 +250,7 @@ export const commandReport: CommandReport = {
 | Observed file reads and edits with current file metadata | files |  |
 | Recorded shell executions and command output coverage | commands |  |
 | Local Codex and project session readiness checks | cli.audit | cli |
+| Document change history and CSV display | document-audit |  |
 
 ### File activity report
 

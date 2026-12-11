@@ -14,3 +14,6 @@ audit-help,gh ludex audit --help,--help takes no value.,Show audit usage without
 files-latest,gh ludex files,Use the default report offset.,Show file activity for the latest project session.,agreed,cli.session files.command,files
 invalid-session,gh ludex commands --session -10,The offset falls outside the recent ten-session window.,Report an argument error and exit nonzero.,agreed,cli.session commands.scope,commands
 commands-chart,gh ludex commands --format chart --limit 10,Use a nonnegative limit per category.,Rank command names and file paths and URLs by command row count.,agreed,cli.session cli.commands commands.entries,commands
+document-audit-table,gh ludex audit-log,Read the project audit log automatically and default to a table.,Display the document changes newest first.,proposed,document-audit.command,document-audit
+document-audit-csv,gh ludex audit-log --format csv,--format csv preserves CSV row order.,Write the validated CSV to stdout.,proposed,document-audit.command,document-audit
+document-audit-help,gh ludex audit-log --help,--help takes no value.,Show usage and supported formats. Exit 0.,proposed,document-audit.errors,document-audit
