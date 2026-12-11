@@ -1,5 +1,5 @@
-changed_at,principal,action,document_uuid,title,document_type,document_format,status,previous_status,tags,changed_fields,characters_changed,topic
-2026-12-11T09:00:00Z,human:owner,create,4b7a4e7c-87b0-4fa8-8a3c-9b71c0a056f4,"Release notes, December",release-notes,csv,draft,,[],,15,
-2026-12-11T09:10:00Z,agent:testing,update,4b7a4e7c-87b0-4fa8-8a3c-9b71c0a056f4,"Release notes, December",release-notes,csv,draft,,[],[],6,Release preparation
-2026-12-11T09:20:00Z,human:owner,update,4b7a4e7c-87b0-4fa8-8a3c-9b71c0a056f4,"Release notes, December",release-notes,csv,published,draft,"[""release"",""december""]","[""status"",""tags""]",0,Release preparation
-2026-12-11T10:00:00Z,agent:testing,delete,4b7a4e7c-87b0-4fa8-8a3c-9b71c0a056f4,"Release notes, December",release-notes,csv,published,,"[""release"",""december""]",,15,
+changed_at,principal,action,id,name,format,schemaId,scope,status,previous_status,changed_fields,characters_changed
+2026-12-11T09:00:00Z,human:owner,create,4b7a4e7c-87b0-4fa8-8a3c-9b71c0a056f4,pagination-tests,csv,testing-results,topic:testing,draft,,,15
+2026-12-11T09:10:00Z,agent:testing,update,4b7a4e7c-87b0-4fa8-8a3c-9b71c0a056f4,pagination-tests,csv,testing-results,topic:testing,draft,,[],6
+2026-12-11T09:20:00Z,human:owner,update,4b7a4e7c-87b0-4fa8-8a3c-9b71c0a056f4,pagination-tests,csv,testing-results,topic:testing,approved,draft,"[""status""]",0
+2026-12-11T10:00:00Z,agent:testing,delete,4b7a4e7c-87b0-4fa8-8a3c-9b71c0a056f4,pagination-tests,csv,testing-results,topic:testing,approved,,,15
